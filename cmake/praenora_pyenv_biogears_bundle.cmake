@@ -12,7 +12,7 @@
 #    libraries keep build-tree load paths (its INSTALL_RPATH is malformed); each copy gets the
 #    install name @rpath/<file>, refers to the others by @rpath and has the one rpath
 #    @loader_path, and is signed again (arm64 loads no binary whose signature is invalid). On
-#    Linux, each copy gets the RUNPATH $ORIGIN with patchelf (not yet verified).
+#    Linux, each copy gets the RUNPATH $ORIGIN with patchelf.
 # 3. RUNTIME_DIR receives BioGears' data directory, the directory that BIOGEARS_RUNTIME names.
 
 cmake_minimum_required(VERSION 3.24)

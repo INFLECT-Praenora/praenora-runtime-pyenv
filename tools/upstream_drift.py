@@ -2,9 +2,10 @@
 
 For each upstream of cmake/PraenoraPyenvVersions.cmake with a branch (PRAENORA_PYENV_<UP>_BRANCH),
 compares the branch's head with the pinned commit, and lists the new commits and, where the
-upstream has them, the changes of its pyproject.toml (dependencies, extras, [tool.uv.sources])
-and of the engines that viva_simulation_core/engines.py names. It builds nothing and changes no
-pin (docs/upstreams.md#the-drift-report).
+upstream has them, the changes of its pyproject.toml (dependencies, extras, [tool.uv.sources],
+[tool.uv] override-dependencies, and the BioGears pair of [tool.simulation-core.biogears]) and of
+the engines that viva_simulation_core/engines.py names. It builds nothing and changes no pin
+(docs/upstreams.md#the-drift-report).
 
     python tools/upstream_drift.py [--pins FILE] [--summary FILE]
 
@@ -84,8 +85,19 @@ def compare_lists(label, old, new):
     return [f"- {label}:"] + lines if lines else []
 
 
+def compare_tables(label, old, new):
+    """The changed keys of two TOML tables, as Markdown lines."""
+    lines = []
+    for name in sorted(set(old) | set(new)):
+        before, after = old.get(name), new.get(name)
+        if before != after:
+            lines.append(f"- {label} {name}: {before} -> {after}")
+    return lines
+
+
 def compare_pyprojects(old_text, new_text):
-    """The changes of dependencies, extras and [tool.uv.sources], as Markdown lines."""
+    """The changes of dependencies, extras, [tool.uv.sources], [tool.uv] override-dependencies
+    and [tool.simulation-core.biogears], as Markdown lines."""
     old, new = tomllib.loads(old_text or ""), tomllib.loads(new_text or "")
     lines = []
     lines += compare_lists("dependencies", old.get("project", {}).get("dependencies", []),
@@ -99,12 +111,16 @@ def compare_pyprojects(old_text, new_text):
             lines.append(f"- extra removed: {extra}")
         lines += compare_lists(f"extra {extra}", old_extras.get(extra, []),
                                new_extras.get(extra, []))
-    old_sources = old.get("tool", {}).get("uv", {}).get("sources", {})
-    new_sources = new.get("tool", {}).get("uv", {}).get("sources", {})
-    for name in sorted(set(old_sources) | set(new_sources)):
-        before, after = old_sources.get(name), new_sources.get(name)
-        if before != after:
-            lines.append(f"- [tool.uv.sources] {name}: {before} -> {after}")
+    old_uv = old.get("tool", {}).get("uv", {})
+    new_uv = new.get("tool", {}).get("uv", {})
+    lines += compare_tables("[tool.uv.sources]", old_uv.get("sources", {}),
+                            new_uv.get("sources", {}))
+    lines += compare_lists("[tool.uv] override-dependencies",
+                           old_uv.get("override-dependencies", []),
+                           new_uv.get("override-dependencies", []))
+    lines += compare_tables("[tool.simulation-core.biogears]",
+                            old.get("tool", {}).get("simulation-core", {}).get("biogears", {}),
+                            new.get("tool", {}).get("simulation-core", {}).get("biogears", {}))
     return lines
 
 
