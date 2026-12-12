@@ -9,14 +9,14 @@ Actions builds the bundles and how they are published is in [releasing.md](relea
 ## Requirements
 
 - CMake 3.24 or newer and Ninja: the build tools of the Praenora runtime.
-- A C and C++ compiler of one toolchain: AppleClang on macOS (AppleClang 17 is verified), GCC or
-  Clang on Linux, MSVC of Visual Studio 2022 on Windows. It compiles BioGears, Xerces-C and the
-  extension modules built from source.
+- A C and C++ compiler of one toolchain: AppleClang on macOS, GCC or Clang on Linux, MSVC of
+  Visual Studio 2022 on Windows. It compiles BioGears, Xerces-C and the extension modules built
+  from source.
 - uv 0.11.28 exactly, which locks and installs the Python distributions
   (`PRAENORA_PYENV_UV_EXECUTABLE` names it when it is not on `PATH`).
 - Git, to fetch the submodules and to check their commits.
-- For the `rust` engine: Rust 1.83 or newer with cargo (rustup; 1.100.0 is verified). On Windows,
-  cargo must be on `PATH`.
+- For the `rust` engine: Rust 1.83 or newer with cargo (rustup). On Windows, cargo must be on
+  `PATH`.
 - For the `biogears` engine: CodeSynthesis XSD (Homebrew `xsd`; Debian and Ubuntu `xsdcxx`), which
   generates BioGears' schema code; on Linux, also patchelf.
 - Network access during configuration and the first build: the CPython archive, the distributions
@@ -44,11 +44,11 @@ BioGears takes its version ([upstreams.md](upstreams.md#biogears)).
 Each preset builds the bundle of one platform into `build/<preset>` and writes it to
 `install/<preset>`. Both directories are ignored by git.
 
-| Preset | Platform | Default engines | Status |
-|---|---|---|---|
-| `macos-arm64-release` | macOS arm64 | tellurium, copasi, biogears, rust | Verified |
-| `linux-x64-release` | Linux x86-64 | tellurium, copasi, biogears, rust | Not yet verified |
-| `windows-x64-release` | Windows x86-64 | tellurium, copasi, rust | Not yet verified |
+| Preset | Platform | Default engines |
+|---|---|---|
+| `macos-arm64-release` | macOS arm64 | tellurium, copasi, biogears, rust |
+| `linux-x64-release` | Linux x86-64 | tellurium, copasi, biogears, rust |
+| `windows-x64-release` | Windows x86-64 | tellurium, copasi, rust |
 
 Bundles are Release builds only: the interpreter is a release build, and each extension module
 carries its own C runtime library.
@@ -191,11 +191,10 @@ working tree differs from its commit as `modified`, and the workflow refuses it.
 ## Platform notes
 
 - **macOS.** The bundle's binaries need the macOS version that the manifest states
-  (`platform.os_min_version`), 14.0 for the verified bundle; a consumer's deployment target must be
-  at least that version. The measurement leaves out the binaries that
+  (`platform.os_min_version`); a consumer's deployment target must be at least that version. The measurement leaves out the binaries that
   `PRAENORA_PYENV_OS_MIN_VERSION_IGNORE` names, with the reason: debugpy's helper for attaching its
   debugger to another process, which targets macOS 15.0 and is not loaded to simulate.
-- **Linux.** Not yet verified. The bundle runs on the distribution it was built on
+- **Linux.** The bundle runs on the distribution it was built on
   (`platform.distribution`) or a newer one. patchelf makes BioGears' and pybiogears' load paths
   relative.
-- **Windows.** Not yet verified. Without `biogears`. cargo must be on `PATH` before configuring.
+- **Windows.** Without `biogears`. cargo must be on `PATH` before configuring.

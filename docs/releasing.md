@@ -6,14 +6,11 @@ as a release that automated builds of the
 scheduled drift report. What a bundle holds and how it is consumed is in [outputs.md](outputs.md);
 building one on your own machine is in [building.md](building.md).
 
-Not yet verified: the workflow has not yet passed on GitHub, and its Linux and Windows builds are
-the first builds of those presets.
-
 ## The workflow
 
 [`.github/workflows/build.yml`](../.github/workflows/build.yml) (named "Build") runs:
 
-- on every pull request to `main`;
+- on every pull request to `main` or `develop`;
 - when run manually, on any branch: in the repository's Actions tab, *Build*, *Run workflow*; or
   `gh workflow run build.yml --ref <branch>`. With the input `publish`, which only `main` accepts,
   the run also creates a draft release;
@@ -82,8 +79,8 @@ for `contents: write` itself; if the allowed actions are restricted, `actions/ch
    Python checks ([building.md](building.md#checking-a-bundle)). Check that the bundles may be
    published under the licenses of what they hold ([outputs.md](outputs.md#licenses)).
 5. **Publish** the release. It then cannot change.
-6. **Update the consumers**: a pull request of the Praenora runtime, once it consumes these bundles,
-   raises its pin to the new version and the archives' SHA-256 values
+6. **Update the consumers**: a pull request of the Praenora runtime raises its pin to the new
+   version and the archives' SHA-256 values
    ([outputs.md](outputs.md#from-a-release)).
 
 If a build job fails, the run creates no release. A draft that should not be published is deleted

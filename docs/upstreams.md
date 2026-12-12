@@ -105,8 +105,9 @@ The `biogears` engine runs BioGears 8.2.0 through pybiogears, built against it, 
 
 `tools/upstream_drift.py` compares the head of each upstream that follows a branch (inflect-sim-core
 and pybiogears, `PRAENORA_PYENV_<UP>_BRANCH`) with its pin, and reports the new commits and the
-changes of inflect-sim-core's dependencies, extras, `[tool.uv.sources]` and engines. It builds
-nothing and changes no pin.
+changes of inflect-sim-core's dependencies, extras, `[tool.uv.sources]`,
+`[tool.uv] override-dependencies`, BioGears pair (`[tool.simulation-core.biogears]`) and engines.
+It builds nothing and changes no pin.
 
 ```sh
 install/macos-arm64-release/python/bin/python3.12 tools/upstream_drift.py
