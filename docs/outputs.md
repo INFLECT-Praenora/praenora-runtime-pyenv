@@ -161,7 +161,12 @@ against a copy of the bundle under a path with a space and a non-ASCII character
 A consumer runs `PraenoraRuntimePyenv_PYTHON_EXECUTABLE` with the variables of
 `PraenoraRuntimePyenv_ENVIRONMENT` (the manifest's `environment`), or with `-I` (isolated mode)
 and `-B`. Console scripts in
-`python/bin` find the interpreter beside them; prefer `python -m <module>`.
+`python/bin` find the interpreter beside them; prefer `python -m <module>`. On Linux, the
+interpreter needs no `LD_LIBRARY_PATH`: `python3.12` is linked statically, and every binary of the
+bundle that needs a library of the bundle, such as `libpython3.12.so.1.0`, finds it through a run
+path relative to itself, not in the system's library directories. `bundle.manifest` checks the run
+paths, and `python.unittest` runs roadrunner without `LD_LIBRARY_PATH`
+([building.md](building.md#checking-a-bundle)).
 
 ### Notes for consumers
 

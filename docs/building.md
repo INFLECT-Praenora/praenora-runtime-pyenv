@@ -129,10 +129,12 @@ The target `package` builds everything, then archives the bundle with CPack.
 - `python.unittest`: the tests of `tests/python`, run by the bundle's interpreter in isolated mode.
   Every module of `viva_simulation_core` imports, except those of engines that are not enabled;
   the excluded distributions are absent; the manifest's environment keeps a caller's `PYTHONPATH`
-  out; the engine list of inflect-sim-core equals the table of
-  `cmake/PraenoraPyenvEngines.cmake`, and the installed engines are the enabled ones; the entry
-  points that the runtime will use exist; each enabled engine runs a model: tellurium and COPASI a
-  rate-rule model and COPASI a reaction model against their exact solutions, BioGears the
+  out; on Linux, a process of the interpreter without `LD_LIBRARY_PATH` imports roadrunner, runs
+  a model, and maps no `libpython3.12.so.1.0` from outside the bundle; the engine list of
+  inflect-sim-core equals the table of `cmake/PraenoraPyenvEngines.cmake`, and the installed
+  engines are the enabled ones; the entry points that the runtime will use exist; each enabled
+  engine runs a model: tellurium and COPASI a rate-rule model and COPASI a reaction model against
+  their exact solutions, BioGears the
   `sepsis_engine` composite with finite vitals, viva-rust-core a composite of the tests' own,
   viva-impulse the events of the `sepsis_hybrid` composite.
 - `bundle.manifest`: the manifest agrees with the build, every file it lists exists, every
@@ -141,7 +143,9 @@ The target `package` builds everything, then archives the bundle with CPack.
   `platform.os_min_version` is not newer than `CMAKE_OSX_DEPLOYMENT_TARGET`, no file that a
   consumer reads names the build tree, the source tree or uv's cache, and BioGears' binaries
   (pybiogears' extension module and `biogears/lib`) load BioGears and Xerces-C from
-  `biogears/lib` and no other library from outside the bundle but the operating system's.
+  `biogears/lib` and no other library from outside the bundle but the operating system's. On
+  Linux, every ELF file of the bundle that needs a library of the bundle reaches it through a run
+  path entry relative to the file (`$ORIGIN`).
 - `bundle.embed`: a program that embeds the bundle's CPython, built with the bundle as its only
   prefix ([outputs.md](outputs.md#embedding)), runs a simulation with `PYTHONPATH` and `PYTHONHOME`
   set and a `workspace.yaml` in its current directory, and writes no bytecode into the bundle. The CMake package refuses a newer
