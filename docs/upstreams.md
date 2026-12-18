@@ -135,8 +135,8 @@ in `cmake/PraenoraPyenvVersions.cmake` (`PRAENORA_PYENV_EXPAT_*`), as a shared l
 `python/lib` ([building.md](building.md#what-the-build-does)). The extension modules use no
 versioned symbols of Expat, and the interpreter, which loads extension modules with `RTLD_NOW`,
 resolves all their symbols against Expat 2.11.0 when it imports them. The manifest records the
-archive and its SHA-256 (`upstreams.expat`). The macOS and Windows bundles do not hold Expat. Expat is not a
-submodule and the drift report does not follow it; a new release is taken by hand
+archive and its SHA-256 (`upstreams.expat`). The macOS and Windows bundles do not hold Expat. Expat
+is not a submodule and the drift report does not follow it; a new release is taken by hand
 ([building.md](building.md#updating-an-upstream)).
 
 ## The drift report

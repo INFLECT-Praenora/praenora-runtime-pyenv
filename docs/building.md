@@ -22,9 +22,9 @@ Actions builds the bundles and how they are published is in [releasing.md](relea
 - On Linux: patchelf, which gives extension modules run paths into the bundle and makes BioGears'
   load paths relative.
 - Network access during configuration and the first build: the CPython archive, Expat's release
-  archive (Linux), the distributions of `uv.lock` and the git sources it names are downloaded,
-  each checked against the SHA-256 or commit that pins it. A second build of the same tree needs no network
-  ([Options](#options), `PRAENORA_PYENV_OFFLINE`).
+  archive (Linux), the distributions of `uv.lock` and the git sources it names are downloaded, each
+  checked against the SHA-256 or commit that pins it. A second build of the same tree needs no
+  network ([Options](#options), `PRAENORA_PYENV_OFFLINE`).
 
 Nothing else is needed: CPython comes from the pinned archive, and no interpreter of the build
 machine is used.
@@ -116,12 +116,12 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    `PRAENORA_PYENV_LICENSE_ALLOWLIST`. It copies the license files into `licenses/`. On Linux, it
    copies `libexpat.so.1` into `<bundle>/python/lib` and appends to the run path of each shared
    object in site-packages that needs it an entry relative to the object (`$ORIGIN/...`) that
-   reaches that directory. It makes the bundle relocatable (console scripts find the interpreter beside them; metadata files that name
-   the build machine are removed; software bills of materials of distributions built here name
-   uv's cache as `uv-cache`, with their RECORD entries updated; pybiogears finds BioGears relative
-   to itself; on Linux, `python3.12-config`, CPython's shell script, gets the quotes that it needs
-   to find its prefix under a path with a space), measures the oldest macOS that every binary
-   supports, and writes the manifest and the CMake package.
+   reaches that directory. It makes the bundle relocatable (console scripts find the interpreter
+   beside them; metadata files that name the build machine are removed; software bills of materials
+   of distributions built here name uv's cache as `uv-cache`, with their RECORD entries updated;
+   pybiogears finds BioGears relative to itself; on Linux, `python3.12-config`, CPython's shell
+   script, gets the quotes that it needs to find its prefix under a path with a space), measures the
+   oldest macOS that every binary supports, and writes the manifest and the CMake package.
 
 The target `package` builds everything, then archives the bundle with CPack.
 
