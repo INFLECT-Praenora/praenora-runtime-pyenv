@@ -16,8 +16,8 @@ for Linux x86-64, macOS arm64 and Windows x86-64, and releases of this repositor
 | Component | Upstream | Pinned | Bundle directory |
 |---|---|---|---|
 | CPython 3.12.16 | [python-build-standalone](https://github.com/astral-sh/python-build-standalone) | `20261123` | `python/` |
-| inflect-sim-core (`simulation-core`) | [INFLECT-Praenora/inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) | `9a10a27` | `python/` (site-packages) |
-| Engines tellurium, copasi, rust | viva-tellurium, viva-copasi, viva-core (pinned by inflect-sim-core) | `uv.lock` | `python/` (site-packages) |
+| inflect-sim-core (`simulation-core`) | [INFLECT-Praenora/inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) | `9a05cf5` | `python/` (site-packages) |
+| Engines tellurium, copasi, rust | viva-tellurium, viva-copasi, viva-rust-core (pinned by inflect-sim-core) | `uv.lock` | `python/` (site-packages) |
 | Engine biogears: BioGears 8.2.0 | [BioGearsEngine/core](https://github.com/BioGearsEngine/core) | `8.2.0` | `biogears/` |
 | pybiogears | [vivarium-collective/pybiogears](https://github.com/vivarium-collective/pybiogears) | `01db2ef` | `python/` (site-packages) |
 | Xerces-C 3.3.0 | [apache/xerces-c](https://github.com/apache/xerces-c) | `v3.3.0` | `biogears/lib` |

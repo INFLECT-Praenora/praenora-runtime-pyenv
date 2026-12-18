@@ -25,8 +25,8 @@ licenses of what it holds.
   licenses/                       license files ([Licenses](#licenses))
 ```
 
-The verified macOS arm64 bundle with the default engines holds 120 distributions and takes 1.1 GB;
-its archive takes 197 MB.
+The verified macOS arm64 bundle with the default engines holds 128 distributions and takes 1.1 GB;
+its archive takes 202 MB.
 
 ## Names
 
@@ -83,7 +83,7 @@ value that could not be determined is `null`. Object members are in alphabetical
 | `manifest_version` | Format version of the manifest, `1`. Raised when a member is removed or changes meaning. |
 | `name`, `version`, `package` | `praenora-runtime-pyenv`, the bundle's version and its name. |
 | `source` | This repository (`repository`), the commit built (`commit`), whether tracked files had uncommitted changes (`modified`), and its license file (`licenses`). |
-| `platform` | `os`, `arch`; `os_min_version`: on macOS, the highest minimum macOS version of any binary of the bundle but those that `PRAENORA_PYENV_OS_MIN_VERSION_IGNORE` names (14.0 for the verified bundle); `distribution`: on Linux, such as `ubuntu-24.04`. |
+| `platform` | `os`, `arch`; `os_min_version`: on macOS, the highest minimum macOS version of any binary of the bundle but those that `PRAENORA_PYENV_OS_MIN_VERSION_IGNORE` names (15.0 for the verified bundle); `distribution`: on Linux, such as `ubuntu-24.04`. |
 | `compiler` | `id`, `version`, `label`, `cxx_stdlib` and, on Windows, `msvc_runtime`. |
 | `build_type` | `Release`. |
 | `python` | `version`, `abi`, `implementation`, the python-build-standalone `release`, `archive` and `sha256`, and the paths `home`, `executable`, `library`, `include_dir`, `site_packages`; `licenses`: CPython's license file. |

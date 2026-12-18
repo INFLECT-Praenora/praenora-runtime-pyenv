@@ -1,4 +1,4 @@
-"""A process for the check of the rust engine (viva-core), which runs processes by address."""
+"""A process for the check of the rust engine (viva-rust-core), which runs processes by address."""
 
 from process_bigraph import Process, allocate_core
 
@@ -6,8 +6,8 @@ from process_bigraph import Process, allocate_core
 class Decay(Process):
     """x decreases at the rate k*x.
 
-    viva-core creates a Python process as cls(config), without a core; process-bigraph's Process
-    needs one, so the process makes its own when none is given.
+    viva-rust-core creates a Python process as cls(config), without a core; process-bigraph's
+    Process needs one, so the process makes its own when none is given.
     """
 
     config_schema = {"k": "float"}

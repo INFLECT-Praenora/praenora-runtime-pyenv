@@ -68,7 +68,8 @@ cmake/
                                   manifest, CMake package
   praenora_pyenv_*.cmake          scripts: copying a tree with its links, BioGears into the bundle
   PraenoraRuntimePyenvConfig.cmake.in, PraenoraRuntimePyenvConfigVersion.cmake.in
-tests/                  config.* (check_submodules, check_engines), python/ (python.unittest),
+tests/                  config.* (check_submodules, check_engines, check_pins),
+                        python/ (python.unittest),
                         check_manifest.cmake, embed/ and run_embed.cmake, run_relocated.cmake,
                         tools/ (tools.drift), check_docs.cmake
 tools/upstream_drift.py the drift report (not part of the build)
