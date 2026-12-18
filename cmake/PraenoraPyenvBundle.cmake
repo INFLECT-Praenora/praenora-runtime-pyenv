@@ -310,8 +310,8 @@ foreach(_name IN LISTS _names)
 endforeach()
 
 # Software bills of materials (.dist-info/sboms/) of distributions built here name their source
-# checkout in uv's cache by its absolute path: maturin's of viva-core lists its Rust packages by
-# cargo package IDs such as path+file:///<uv cache>/git-v0/checkouts/<id>/<commit>/crates/<name>.
+# checkout in uv's cache by its absolute path: maturin's of viva-rust-core lists its Rust packages
+# by cargo package IDs such as path+file:///<uv cache>/git-v0/checkouts/<id>/<commit>/crates/<name>.
 # The path of uv's cache, without a leading /, becomes uv-cache, so that such an ID reads
 # path+file:///uv-cache/... on every build machine; the file's line in RECORD gets its new hash
 # and size.

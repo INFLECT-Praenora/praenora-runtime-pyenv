@@ -22,6 +22,8 @@
 #                                         source directory and its license files (paths in it)
 #   PRAENORA_PYENV_VIVA_SOURCES           name=revision of the git sources this repository's
 #                                         pyproject.toml pins as inflect-sim-core's does
+#   PRAENORA_PYENV_OVERRIDES_NOT_REPEATED distributions whose entries of inflect-sim-core's
+#                                         override-dependencies pyproject.toml does not repeat
 #   PRAENORA_PYENV_EXCLUDED_DISTRIBUTIONS distributions the bundle must not hold
 #   PRAENORA_PYENV_EXPECTED_VERSIONS      name=version of the installed distributions the bundle
 #                                         step checks
@@ -55,7 +57,7 @@ set(PRAENORA_PYENV_PYTHON_WINDOWS_X86_64_SHA256
 
 set(PRAENORA_PYENV_UV_VERSION "0.11.28")
 
-# The oldest Rust that builds viva-core: the rust-version of PyO3 0.29, which viva-core uses.
+# The oldest Rust that builds viva-rust-core: the rust-version of PyO3 0.29, which it uses.
 set(PRAENORA_PYENV_RUST_MIN_VERSION "1.83")
 
 # Upstream submodules (docs/upstreams.md).
@@ -63,8 +65,8 @@ set(PRAENORA_PYENV_UPSTREAMS inflect-sim-core biogears pybiogears xerces-c eigen
 
 set(PRAENORA_PYENV_INFLECT_SIM_CORE_REPOSITORY
     "https://github.com/INFLECT-Praenora/inflect-sim-core")
-set(PRAENORA_PYENV_INFLECT_SIM_CORE_REF "9a10a27dd8b12f15ea2ccdd0bba2ba4ecdd77665")
-set(PRAENORA_PYENV_INFLECT_SIM_CORE_COMMIT "9a10a27dd8b12f15ea2ccdd0bba2ba4ecdd77665")
+set(PRAENORA_PYENV_INFLECT_SIM_CORE_REF "9a05cf507ffc135db69393e1bcace5919bd39633")
+set(PRAENORA_PYENV_INFLECT_SIM_CORE_COMMIT "9a05cf507ffc135db69393e1bcace5919bd39633")
 set(PRAENORA_PYENV_INFLECT_SIM_CORE_BRANCH "main")
 set(PRAENORA_PYENV_INFLECT_SIM_CORE_PATH "external/inflect-sim-core")
 set(PRAENORA_PYENV_INFLECT_SIM_CORE_LICENSES "LICENSE")
@@ -102,8 +104,15 @@ set(PRAENORA_PYENV_EIGEN_LICENSES COPYING.README COPYING.MPL2 COPYING.APACHE COP
 # The git sources that inflect-sim-core pins in its own [tool.uv.sources] and that this
 # repository's pyproject.toml names too; configuration stops when the two differ.
 set(PRAENORA_PYENV_VIVA_SOURCES
-    "viva-superpowers=fe4064a65d1da63452af73de49e57cc975f47bb4"
-    "viva-workspace=7ad2eb1a43bbb502158a69982c608f5aa66a1de6")
+    "viva-superpowers=18caf52de58197094acb6a031da13cd4b30cf698"
+    "viva-workspace=4331ef7cb9078eb675a05621abb815e01262cba9")
+
+# pyproject.toml repeats every entry of inflect-sim-core's override-dependencies, which uv applies
+# only when it locks inflect-sim-core, but those for the excluded distributions and for these;
+# configuration compares the two (docs/upstreams.md#overrides). viva-superpowers: inflect-sim-core
+# asks for its evaluator extra, for the workbench; the biogears extra names it at the revision of
+# PRAENORA_PYENV_VIVA_SOURCES. viva-basic-processes: only the workbench requires it.
+set(PRAENORA_PYENV_OVERRIDES_NOT_REPEATED viva-superpowers viva-basic-processes)
 
 # Distributions that inflect-sim-core requires for its workbench and reports, which
 # pyproject.toml removes (docs/upstreams.md#excluded-distributions).
@@ -115,18 +124,20 @@ set(PRAENORA_PYENV_EXCLUDED_DISTRIBUTIONS vivarium-workbench bigraph-viz)
 set(PRAENORA_PYENV_EXPECTED_VERSIONS
     "simulation-core=0.0.0"
     "process-bigraph=1.11.2"
-    "bigraph-schema=1.8.3"
-    "viva-tellurium=0.2.3"
+    "bigraph-schema=1.9.1"
+    "engine-core=0.1.0"
+    "viva-tellurium=0.2.4"
     "tellurium=2.2.13.1"
-    "libroadrunner=2.11.0"
+    "libroadrunner=2.12.0"
     "viva-copasi=0.2.2"
     "python-copasi=4.48.311"
     "copasi-basico=0.92"
-    "viva-biogears=0.1.0"
+    "viva-biogears=0.1.3"
     "pybiogears=0.0.1"
-    "viva-superpowers=0.30.0"
-    "viva-workspace=0.1.0"
-    "viva-core=0.1.0")
+    "viva-superpowers=0.34.0"
+    "viva-workspace=0.2.0"
+    "viva-rust-core=0.1.0"
+    "viva-impulse=0.1.0")
 
 # Binaries that the macOS measurement of the bundle (platform.os_min_version) leaves out, as
 # regular expressions of their paths, each with the reason: none of them is loaded to simulate.

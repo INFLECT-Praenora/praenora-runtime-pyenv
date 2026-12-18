@@ -51,11 +51,13 @@ _case(macos_default macos "" 0 "engines=tellurium;copasi;biogears;rust")
 _case(linux_default linux "" 0 "engines=tellurium;copasi;biogears;rust")
 _case(windows_default windows "" 0 "engines=tellurium;copasi;rust")
 _case(windows_biogears windows "biogears" 1 "biogears is not supported on windows")
-_case(julia macos "julia" 1 "julia is not available upstream yet")
-_case(unknown macos "foo" 1
-    "unknown engine foo; known engines: tellurium, copasi, biogears, surrogate, rust, julia")
+_case(julia macos "julia" 1 "julia is not available: pyproject.toml has no extra for it")
+_case(impulse macos "impulse" 0 "engines=tellurium;impulse")
+set(_known "tellurium, copasi, biogears, surrogate, rust, julia, impulse")
+_case(unknown macos "foo" 1 "unknown engine foo; known engines: ${_known}")
 _case(order_and_duplicates macos "copasi;tellurium;copasi" 0 "engines=tellurium;copasi")
-_case(surrogate macos "surrogate" 0 "engines=surrogate")
+# inflect-sim-core installs tellurium with its base dependencies.
+_case(surrogate macos "surrogate" 0 "engines=tellurium;surrogate")
 
 file(REMOVE_RECURSE "${WORK_DIR}")
 if(_failures GREATER 0)

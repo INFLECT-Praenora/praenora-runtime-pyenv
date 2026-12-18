@@ -12,6 +12,12 @@ add_test(NAME config.engines
         "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/engines"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/check_engines.cmake")
 
+add_test(NAME config.pins
+    COMMAND "${CMAKE_COMMAND}"
+        "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
+        "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/pins"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_pins.cmake")
+
 # The environment of the bundle's checks: the bundle, its engines (separated by ';', escaped for
 # the ENVIRONMENT property) and, with BioGears, its data directory.
 list(JOIN PRAENORA_PYENV_ENGINES_RESOLVED "\\;" _praenora_pyenv_engines)

@@ -87,7 +87,7 @@ endfunction()
 function(_praenora_pyenv_find_rust)
     find_program(PRAENORA_PYENV_CARGO_EXECUTABLE cargo
         HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin" "$ENV{USERPROFILE}/.cargo/bin"
-        DOC "cargo of the Rust toolchain that builds viva-core")
+        DOC "cargo of the Rust toolchain that builds viva-rust-core")
     if(NOT PRAENORA_PYENV_CARGO_EXECUTABLE)
         message(FATAL_ERROR "The rust engine needs Rust ${PRAENORA_PYENV_RUST_MIN_VERSION} or "
             "newer (rustup, docs/building.md#requirements); cargo was not found. Install it, set "
@@ -112,8 +112,8 @@ function(_praenora_pyenv_find_rust)
     file(TO_CMAKE_PATH "${_bin}" _bin_path)
     if(NOT _bin_path IN_LIST _path)
         if(WIN32)
-            message(FATAL_ERROR "Put ${_bin} on PATH before configuring: the build of viva-core "
-                "runs cargo from PATH.")
+            message(FATAL_ERROR "Put ${_bin} on PATH before configuring: the build of "
+                "viva-rust-core runs cargo from PATH.")
         endif()
         set(PRAENORA_PYENV_BUILD_PATH "${_bin}:$ENV{PATH}" PARENT_SCOPE)
     endif()

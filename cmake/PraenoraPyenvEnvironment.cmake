@@ -41,9 +41,9 @@ set(_praenora_pyenv_engines_file "${_praenora_pyenv_stamps}/engines.txt")
 file(CONFIGURE OUTPUT "${_praenora_pyenv_engines_file}"
     CONTENT "${PRAENORA_PYENV_ENGINES_RESOLVED}\n")
 
-# The environment of the installation. Distributions built from source (viva-core, pybiogears)
-# use the project's compilers and macOS deployment target. Files are copied from uv's cache, never
-# linked to it.
+# The environment of the installation. Distributions built from source (viva-rust-core,
+# pybiogears) use the project's compilers and macOS deployment target. Files are copied from uv's
+# cache, never linked to it.
 set(_praenora_pyenv_sync_env
     "UV_PROJECT_ENVIRONMENT=${PRAENORA_PYENV_PYTHON_HOME}"
     UV_LINK_MODE=copy

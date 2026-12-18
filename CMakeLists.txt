@@ -2,12 +2,12 @@ cmake_minimum_required(VERSION 3.24)
 
 # The macOS deployment target of everything the build compiles. It is a cache default set before
 # project(), as in the Praenora runtime and praenora-runtime-deps
-# (docs/outputs.md#names).
-set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING
+# (docs/outputs.md#names). 15.0: the macOS wheel of libroadrunner 2.12.0 needs it.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING
     "Minimum macOS version of what the build compiles (macOS only)")
 
 project(praenora_runtime_pyenv
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Python environment of the Praenora runtime"
     HOMEPAGE_URL "https://github.com/INFLECT-Praenora/praenora-runtime-pyenv"
     LANGUAGES C CXX)
@@ -39,6 +39,11 @@ endforeach()
 praenora_pyenv_check_sources("${PROJECT_SOURCE_DIR}/external/inflect-sim-core/pyproject.toml"
     "inflect-sim-core's pyproject.toml")
 praenora_pyenv_check_sources("${PROJECT_SOURCE_DIR}/pyproject.toml" "pyproject.toml")
+praenora_pyenv_check_overrides("${PROJECT_SOURCE_DIR}/external/inflect-sim-core/pyproject.toml"
+    "${PROJECT_SOURCE_DIR}/pyproject.toml")
+praenora_pyenv_check_biogears_pair(
+    "${PROJECT_SOURCE_DIR}/external/inflect-sim-core/pyproject.toml"
+    "${PROJECT_SOURCE_DIR}/uv.lock")
 
 # The engines (docs/building.md#options).
 set(PRAENORA_PYENV_ENGINES "" CACHE STRING

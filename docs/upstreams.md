@@ -9,7 +9,7 @@ changes in a way that affects the bundle, and what is known about it. How to upd
 
 | Upstream | Pinned at | How |
 |---|---|---|
-| [inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) | commit `9a10a27` (`main`; no tags or releases exist) | submodule `external/inflect-sim-core` |
+| [inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) | commit `9a05cf5` (`main`; no tags or releases exist) | submodule `external/inflect-sim-core` |
 | [BioGears](https://github.com/BioGearsEngine/core) | tag `8.2.0` (`c5227b6`) | submodule `external/biogears` |
 | [pybiogears](https://github.com/vivarium-collective/pybiogears) | commit `01db2ef` (`main`; untagged) | submodule `external/pybiogears` |
 | [Xerces-C](https://github.com/apache/xerces-c) | tag `v3.3.0` | submodule `external/xerces-c` |
@@ -20,8 +20,9 @@ changes in a way that affects the bundle, and what is known about it. How to upd
 | uv | 0.11.28 | `required-version` in `pyproject.toml`, checked at configuration |
 
 `cmake/PraenoraPyenvVersions.cmake` holds the pins; the git sources of inflect-sim-core's engines
-(viva-tellurium, viva-copasi, viva-biogears, viva-core) are pinned by commit in inflect-sim-core's
-own `pyproject.toml`, and `uv.lock` records them.
+(viva-tellurium, viva-copasi, viva-biogears, viva-rust-core) are pinned by commit in
+inflect-sim-core's own `pyproject.toml`, the git sources they require by its
+[override-dependencies](#overrides), and `uv.lock` records them.
 
 ## Guards
 
@@ -34,6 +35,8 @@ Each guard stops the configuration, the build or a test, with a message that nam
 | Tracked files of a submodule changed | The manifest records `modified`; the workflow refuses the bundle. |
 | inflect-sim-core's dependencies or extras change | `uv lock --check` at configuration: the lock no longer matches. |
 | inflect-sim-core pins other revisions of viva-superpowers or viva-workspace | Configuration compares them with `PRAENORA_PYENV_VIVA_SOURCES`. |
+| inflect-sim-core's override-dependencies change | Configuration compares them with those of `pyproject.toml` (`praenora_pyenv_check_overrides`). |
+| inflect-sim-core pairs viva-biogears with another pybiogears commit | Configuration compares `[tool.simulation-core.biogears]` with the pybiogears pin and the viva-biogears commit of `uv.lock` (`praenora_pyenv_check_biogears_pair`). |
 | A distribution's version changes | The bundle step compares it with `PRAENORA_PYENV_EXPECTED_VERSIONS`. |
 | An excluded distribution comes back | The bundle step and `python.unittest`. |
 | A distribution without license files appears | The bundle step, unless it is on `PRAENORA_PYENV_LICENSE_ALLOWLIST`. |
@@ -47,43 +50,53 @@ Each guard stops the configuration, the build or a test, with a message that nam
 
 The bundle holds its simulation capability: the package `viva_simulation_core` and the engines
 that its extras install. Not included: the workbench, dashboards, reports, investigations and
-studies, the extras `serve` and `dev`, and inflect-models-db.
+studies, and the extras `serve`, `dev`, `julia`, `pysces` and `models-db` (inflect-models-db).
 
 ### Excluded distributions
 
-inflect-sim-core requires `vivarium-workbench` (a web dashboard with FastAPI, boto3, zarr and other
-packages) and `bigraph-viz` for its workbench and reports, and viva-biogears requires
-`vivarium-workbench` too. `pyproject.toml` removes both from every resolution through
-`override-dependencies`; `PRAENORA_PYENV_EXCLUDED_DISTRIBUTIONS` lists them. Other packages that
+inflect-sim-core requires `vivarium-workbench` (a web dashboard with FastAPI, Playwright and other
+packages) and `bigraph-viz` for its workbench and reports, and viva-biogears requires `bigraph-viz`
+too. `pyproject.toml` removes both from every resolution through `override-dependencies`;
+`PRAENORA_PYENV_EXCLUDED_DISTRIBUTIONS` lists them. Other packages that
 inflect-sim-core lists for reports (plotly, jinja2, pypdf) stay, because tellurium or
 viva-superpowers requires them.
+
+### Overrides
+
+inflect-sim-core pins distributions that it does not require itself, such as engine-core, which
+its engine wrappers require, in its `[tool.uv] override-dependencies`. uv applies a project's
+overrides only when it locks that project, so `pyproject.toml` repeats each entry as
+inflect-sim-core states it. Configuration stops when the two differ. The exceptions are the
+excluded distributions and those that `PRAENORA_PYENV_OVERRIDES_NOT_REPEATED` names, with the
+reason: viva-superpowers, which the `biogears` extra names at the revision of
+`PRAENORA_PYENV_VIVA_SOURCES` (inflect-sim-core asks for its `evaluator` extra, for the workbench),
+and viva-basic-processes, which only the workbench requires.
 
 ### Engines
 
 | Engine | Extra | Built from source | Default |
 |---|---|---|---|
-| `tellurium` | tellurium (viva-tellurium, tellurium, libroadrunner) | viva-tellurium | yes |
+| `tellurium` | none needed: inflect-sim-core's base dependencies (viva-tellurium, tellurium, libroadrunner) | viva-tellurium | always |
 | `copasi` | copasi (viva-copasi, python-copasi, copasi-basico) | viva-copasi | yes |
 | `biogears` | biogears (viva-biogears, viva-superpowers, pybiogears) | BioGears, Xerces-C, pybiogears | yes, not on Windows |
-| `rust` | rust (viva-core) | viva-core (Rust) | yes |
+| `rust` | rust (viva-rust-core) | viva-rust-core (Rust) | yes |
 | `surrogate` | surrogate (viva-torch, PyTorch) | viva-torch | no; not verified |
-| `julia` | none upstream yet | | not available |
+| `impulse` | impulse (viva-impulse) | viva-impulse | no |
+| `julia` | none | | not available: juliacall downloads a Julia runtime and its packages when it is first imported |
 
 `cmake/PraenoraPyenvEngines.cmake` holds the table. Adding an engine takes a row there, an extra in
-`pyproject.toml`, a re-lock and a check in `tests/python`.
+`pyproject.toml`, a re-lock and a check in `tests/python`. The `tellurium` extra remains and adds
+nothing, as inflect-sim-core's does.
 
-Unsupported parts of inflect-sim-core: the demonstration composites that read files from its
-`workspace/` directory, such as `sepsis_sbml` (the bundle does not hold that directory), and
-`capability_cards` without the biogears engine, which brings viva-superpowers.
+Unsupported parts of inflect-sim-core: the composites that need an engine the bundle does not hold,
+such as `sepsis_hybrid` without the impulse engine, and `capability_cards` without the biogears
+engine, which brings viva-superpowers. The model files that the sepsis composites load are part of
+the package, so `sepsis_sbml` runs in the bundle.
 
 ### Known upstream issues
 
-- **COPASI species values.** inflect-sim-core's COPASI runner reports species as particle numbers,
-  not concentrations. The test `test_copasi_species_match_exact_solution` is an expected failure;
-  when upstream fixes it, the test fails as an unexpected success, and the decorator and this note
-  are removed.
-- **viva-core has no `Cargo.lock`.** cargo resolves its crates when it builds them, so a build may
-  download newer crate versions.
+- **viva-rust-core has no `Cargo.lock`.** cargo resolves its crates when it builds them, so a build
+  may download newer crate versions.
 
 ## BioGears
 
@@ -91,11 +104,13 @@ The `biogears` engine runs BioGears 8.2.0 through pybiogears, built against it, 
 
 - BioGears takes its version from `git describe --tags`; configuration fetches the tag `8.2.0` into
   the submodule when it is missing.
-- viva-biogears imports viva-superpowers, which inflect-sim-core otherwise gets only through the
-  workbench; the `biogears` extra adds it at the revision that inflect-sim-core pins.
+- viva-biogears requires viva-superpowers; the `biogears` extra names it, so that uv takes it at
+  the revision that inflect-sim-core pins.
 - pybiogears and viva-biogears must match: a pair that does not match returns NaN, which
-  `python.unittest` detects. When inflect-sim-core moves viva-biogears, pybiogears moves to the
-  commit that matches it.
+  `python.unittest` detects. inflect-sim-core states the pair in its `pyproject.toml`
+  (`[tool.simulation-core.biogears]`), and configuration stops when the pybiogears pin or the
+  viva-biogears commit of `uv.lock` differs from it; when inflect-sim-core moves viva-biogears,
+  pybiogears moves to the commit that it names.
 - The build reproduces what pybiogears' `scripts/install_biogears.sh` does after installing
   BioGears (generated schema headers, the data directory, load paths on macOS), in CMake.
 - Not supported on Windows: pybiogears' build script covers macOS and Linux only, and
@@ -105,8 +120,9 @@ The `biogears` engine runs BioGears 8.2.0 through pybiogears, built against it, 
 
 `tools/upstream_drift.py` compares the head of each upstream that follows a branch (inflect-sim-core
 and pybiogears, `PRAENORA_PYENV_<UP>_BRANCH`) with its pin, and reports the new commits and the
-changes of inflect-sim-core's dependencies, extras, `[tool.uv.sources]` and engines. It builds
-nothing and changes no pin.
+changes of inflect-sim-core's dependencies, extras, `[tool.uv.sources]`,
+`[tool.uv] override-dependencies`, BioGears pair (`[tool.simulation-core.biogears]`) and engines.
+It builds nothing and changes no pin.
 
 ```sh
 install/macos-arm64-release/python/bin/python3.12 tools/upstream_drift.py

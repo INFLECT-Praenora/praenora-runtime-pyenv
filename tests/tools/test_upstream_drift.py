@@ -19,8 +19,17 @@ dependencies = [
 [project.optional-dependencies]
 tellurium = ["viva-tellurium @ git+https://example.invalid/viva-tellurium@1111"]
 
+[tool.uv]
+override-dependencies = [
+    "engine-core @ git+https://example.invalid/engine-core.git@cccc",
+]
+
 [tool.uv.sources]
 viva-superpowers = { git = "https://example.invalid/viva-superpowers.git", rev = "aaaa" }
+
+[tool.simulation-core.biogears]
+viva_biogears_commit = "dddd"
+pybiogears_commit = "eeee"
 """
 
 ENGINES = """_ENGINES: dict[str, tuple[str, str, str]] = {
@@ -102,6 +111,27 @@ class DriftTest(unittest.TestCase):
         self.assertIn("viva-superpowers", result.stdout)
         self.assertIn("aaaa", result.stdout)
         self.assertIn("bbbb", result.stdout)
+
+    def test_reports_override_change(self):
+        self.write(PYPROJECT.replace("engine-core.git@cccc", "engine-core.git@ffff"), ENGINES)
+        self.commit("move engine-core")
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[tool.uv] override-dependencies", result.stdout)
+        self.assertIn("- engine-core @ git+https://example.invalid/engine-core.git@cccc",
+                      result.stdout)
+        self.assertIn("+ engine-core @ git+https://example.invalid/engine-core.git@ffff",
+                      result.stdout)
+
+    def test_reports_biogears_pair_change(self):
+        self.write(PYPROJECT.replace('viva_biogears_commit = "dddd"',
+                                     'viva_biogears_commit = "9999"'), ENGINES)
+        self.commit("move viva-biogears")
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[tool.simulation-core.biogears] viva_biogears_commit: dddd -> 9999",
+                      result.stdout)
+        self.assertNotIn("pybiogears_commit", result.stdout)
 
     def test_unreachable_repository_is_an_error(self):
         result = self.run_tool((self.root / "missing").as_uri())

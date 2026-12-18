@@ -9,14 +9,14 @@ Actions builds the bundles and how they are published is in [releasing.md](relea
 ## Requirements
 
 - CMake 3.24 or newer and Ninja: the build tools of the Praenora runtime.
-- A C and C++ compiler of one toolchain: AppleClang on macOS (AppleClang 17 is verified), GCC or
-  Clang on Linux, MSVC of Visual Studio 2022 on Windows. It compiles BioGears, Xerces-C and the
-  extension modules built from source.
+- A C and C++ compiler of one toolchain: AppleClang on macOS, GCC or Clang on Linux, MSVC of
+  Visual Studio 2022 on Windows. It compiles BioGears, Xerces-C and the extension modules built
+  from source.
 - uv 0.11.28 exactly, which locks and installs the Python distributions
   (`PRAENORA_PYENV_UV_EXECUTABLE` names it when it is not on `PATH`).
 - Git, to fetch the submodules and to check their commits.
-- For the `rust` engine: Rust 1.83 or newer with cargo (rustup; 1.100.0 is verified). On Windows,
-  cargo must be on `PATH`.
+- For the `rust` engine: Rust 1.83 or newer with cargo (rustup). On Windows, cargo must be on
+  `PATH`.
 - For the `biogears` engine: CodeSynthesis XSD (Homebrew `xsd`; Debian and Ubuntu `xsdcxx`), which
   generates BioGears' schema code; on Linux, also patchelf.
 - Network access during configuration and the first build: the CPython archive, the distributions
@@ -44,11 +44,11 @@ BioGears takes its version ([upstreams.md](upstreams.md#biogears)).
 Each preset builds the bundle of one platform into `build/<preset>` and writes it to
 `install/<preset>`. Both directories are ignored by git.
 
-| Preset | Platform | Default engines | Status |
-|---|---|---|---|
-| `macos-arm64-release` | macOS arm64 | tellurium, copasi, biogears, rust | Verified |
-| `linux-x64-release` | Linux x86-64 | tellurium, copasi, biogears, rust | Not yet verified |
-| `windows-x64-release` | Windows x86-64 | tellurium, copasi, rust | Not yet verified |
+| Preset | Platform | Default engines |
+|---|---|---|
+| `macos-arm64-release` | macOS arm64 | tellurium, copasi, biogears, rust |
+| `linux-x64-release` | Linux x86-64 | tellurium, copasi, biogears, rust |
+| `windows-x64-release` | Windows x86-64 | tellurium, copasi, rust |
 
 Bundles are Release builds only: the interpreter is a release build, and each extension module
 carries its own C runtime library.
@@ -64,17 +64,17 @@ On Windows, run the presets from a Visual Studio 2022 developer command prompt f
 
 Measured on a 10-core Apple silicon machine with the default engines, from an empty build tree and
 with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears most of it), `ctest`
-3 min 20 s, archive 79 s. The bundle takes 1.1 GB, its archive 197 MB.
+3 min 20 s, archive 79 s. The bundle takes 1.1 GB, its archive 202 MB.
 
 ## Options
 
 | Cache variable | Default | Meaning |
 |---|---|---|
-| `PRAENORA_PYENV_ENGINES` | empty: the platform's default engines | The engines of the bundle, separated by `;`: `tellurium`, `copasi`, `biogears`, `surrogate`, `rust`. `julia` is not available upstream yet, and `biogears` is not supported on Windows; both stop configuration. `surrogate` (PyTorch) is not verified. |
+| `PRAENORA_PYENV_ENGINES` | empty: the platform's default engines | The engines of the bundle, separated by `;`: `tellurium`, `copasi`, `biogears`, `surrogate`, `rust`, `impulse`. Every bundle holds `tellurium`, which inflect-sim-core installs with its base dependencies. `julia` is not available, and `biogears` is not supported on Windows; both stop configuration. `surrogate` (PyTorch) is not verified. |
 | `PRAENORA_PYENV_OFFLINE` | `OFF` | Every uv call with `--offline`; a missing download is an error. |
 | `PRAENORA_PYENV_UV_CACHE_DIR` | `build/<preset>/uv-cache` | uv's cache. Another directory, such as uv's default cache, can be shared between build trees. |
 | `CMAKE_INSTALL_PREFIX` | `install/<preset>` | The bundle directory. The build writes the bundle there; there is no separate install step. |
-| `CMAKE_OSX_DEPLOYMENT_TARGET` | `14.0` | The oldest macOS for what the build compiles. Prebuilt wheels may need a newer one; the manifest states the highest that any binary of the bundle needs, and `bundle.manifest` fails when it is newer than this target. |
+| `CMAKE_OSX_DEPLOYMENT_TARGET` | `15.0` | The oldest macOS for what the build compiles; 15.0 because the macOS wheel of libroadrunner 2.12.0 needs it. Prebuilt wheels may need a newer one; the manifest states the highest that any binary of the bundle needs, and `bundle.manifest` fails when it is newer than this target. |
 | `CMAKE_C_COMPILER_LAUNCHER`, `CMAKE_CXX_COMPILER_LAUNCHER` | empty | Passed to the BioGears, Xerces-C and Eigen builds. |
 
 ## What the build does
@@ -100,10 +100,10 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    of `uv.lock` for the enabled engines into the bundle's interpreter, without resolving anything.
    simulation-core is reinstalled from its submodule each time, and pybiogears is rebuilt with
    BioGears; a new submodule commit installs the environment again and rebuilds BioGears, Xerces-C
-   or Eigen. uv builds the git and path sources (inflect-sim-core, the viva-* wrappers, viva-core with
-   maturin and Rust, pybiogears against BioGears) with the build backends that `pyproject.toml`
-   pins, the project's compilers and its macOS deployment target. pybiogears' build gets
-   BioGears' CMake package and the same Eigen, Xerces-C and XSD as CMake definitions
+   or Eigen. uv builds the git and path sources (inflect-sim-core, the viva-* wrappers,
+   viva-rust-core with maturin and Rust, pybiogears against BioGears) with the build backends that
+   `pyproject.toml` pins, the project's compilers and its macOS deployment target. pybiogears'
+   build gets BioGears' CMake package and the same Eigen, Xerces-C and XSD as CMake definitions
    (`--config-settings-package`).
 5. **The bundle step** (`pyenv_bundle`, `cmake/PraenoraPyenvBundle.cmake`) stops when a
    distribution has another version than `PRAENORA_PYENV_EXPECTED_VERSIONS`, when an excluded
@@ -124,15 +124,17 @@ The target `package` builds everything, then archives the bundle with CPack.
 
 - `config.submodules` and `config.engines`: the submodule check and the engine selection, on
   inputs of their own.
+- `config.pins`: the checks of inflect-sim-core's override-dependencies and BioGears pair, on the
+  repository's files and on copies changed as an upstream change would change them.
 - `python.unittest`: the tests of `tests/python`, run by the bundle's interpreter in isolated mode.
   Every module of `viva_simulation_core` imports, except those of engines that are not enabled;
   the excluded distributions are absent; the manifest's environment keeps a caller's `PYTHONPATH`
   out; the engine list of inflect-sim-core equals the table of
   `cmake/PraenoraPyenvEngines.cmake`, and the installed engines are the enabled ones; the entry
   points that the runtime will use exist; each enabled engine runs a model: tellurium and COPASI a
-  rate-rule model against its exact solution, BioGears the `sepsis_engine` composite with finite
-  vitals, viva-core a composite of the tests' own. One test is an expected failure that tracks a
-  known upstream issue ([upstreams.md](upstreams.md#known-upstream-issues)).
+  rate-rule model and COPASI a reaction model against their exact solutions, BioGears the
+  `sepsis_engine` composite with finite vitals, viva-rust-core a composite of the tests' own,
+  viva-impulse the events of the `sepsis_hybrid` composite.
 - `bundle.manifest`: the manifest agrees with the build, every file it lists exists, every
   distribution has license files or is on the allow-list, the distributions built from the
   submodules are recorded as `local`, the installed `viva_simulation_core` equals the submodule's,
@@ -167,7 +169,8 @@ versions and the bundle's version change together. For a new inflect-sim-core co
 
 2. Set `PRAENORA_PYENV_INFLECT_SIM_CORE_REF` and `_COMMIT`. When inflect-sim-core's
    `[tool.uv.sources]` names other revisions of viva-superpowers or viva-workspace, use them in
-   `PRAENORA_PYENV_VIVA_SOURCES` and in `pyproject.toml`.
+   `PRAENORA_PYENV_VIVA_SOURCES` and in `pyproject.toml`. Repeat the changes of its
+   `[tool.uv] override-dependencies` in `pyproject.toml` ([upstreams.md](upstreams.md#overrides)).
 3. Re-lock with the bundle's interpreter, and review the change of `uv.lock`:
 
    ```sh
@@ -176,8 +179,9 @@ versions and the bundle's version change together. For a new inflect-sim-core co
    ```
 
    A new git or path source may need its build backend in `build-constraint-dependencies`.
-4. When inflect-sim-core moves viva-biogears to another commit, move `external/pybiogears` to the
-   commit that matches it; a pair that does not match returns NaN, which `python.unittest` detects.
+4. When inflect-sim-core moves viva-biogears to another commit, move `external/pybiogears` and its
+   pin to the commit that its `[tool.simulation-core.biogears]` table names; configuration stops
+   until they match. A pair that does not match returns NaN, which `python.unittest` detects.
 5. Build and run `ctest`. Update `PRAENORA_PYENV_EXPECTED_VERSIONS` with the versions the bundle
    step reports, the engine table when inflect-sim-core's engine list changed, and the allow-list
    when a new distribution ships no license file and its license allows publishing.
@@ -191,11 +195,12 @@ working tree differs from its commit as `modified`, and the workflow refuses it.
 ## Platform notes
 
 - **macOS.** The bundle's binaries need the macOS version that the manifest states
-  (`platform.os_min_version`), 14.0 for the verified bundle; a consumer's deployment target must be
+  (`platform.os_min_version`), 15.0 for the verified bundle; a consumer's deployment target must be
   at least that version. The measurement leaves out the binaries that
+  (`platform.os_min_version`); a consumer's deployment target must be at least that version. The measurement leaves out the binaries that
   `PRAENORA_PYENV_OS_MIN_VERSION_IGNORE` names, with the reason: debugpy's helper for attaching its
   debugger to another process, which targets macOS 15.0 and is not loaded to simulate.
-- **Linux.** Not yet verified. The bundle runs on the distribution it was built on
+- **Linux.** The bundle runs on the distribution it was built on
   (`platform.distribution`) or a newer one. patchelf makes BioGears' and pybiogears' load paths
   relative.
-- **Windows.** Not yet verified. Without `biogears`. cargo must be on `PATH` before configuring.
+- **Windows.** Without `biogears`. cargo must be on `PATH` before configuring.

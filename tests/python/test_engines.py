@@ -12,7 +12,8 @@ class EngineListTest(unittest.TestCase):
     def test_known_engines_match_the_table(self):
         # The table of cmake/PraenoraPyenvEngines.cmake, in the same order.
         self.assertEqual(engines.known_engines(),
-                         ["tellurium", "copasi", "biogears", "surrogate", "rust", "julia"])
+                         ["tellurium", "copasi", "biogears", "surrogate", "rust", "julia",
+                          "impulse"])
 
     def test_available_engines_are_the_enabled_ones(self):
         self.assertEqual(sorted(engines.available_engines()), sorted(support.enabled_engines()))
@@ -54,10 +55,6 @@ class SbmlEngineTest(unittest.TestCase):
         self.assertTrue(out.verification.passed)
         self.assert_exact(out.results["A"])
 
-    # inflect-sim-core's COPASI runner reports species as particle numbers, not concentrations
-    # (docs/upstreams.md#known-upstream-issues). When upstream fixes it, this test fails as an
-    # unexpected success; then remove the decorator and the note.
-    @unittest.expectedFailure
     @support.skip_unless_engine("copasi")
     def test_copasi_species_match_exact_solution(self):
         out = self.simulate("copasi", support.SPECIES_MODEL)

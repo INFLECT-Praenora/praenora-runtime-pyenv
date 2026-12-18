@@ -16,8 +16,8 @@ for Linux x86-64, macOS arm64 and Windows x86-64, and releases of this repositor
 | Component | Upstream | Pinned | Bundle directory |
 |---|---|---|---|
 | CPython 3.12.16 | [python-build-standalone](https://github.com/astral-sh/python-build-standalone) | `20261123` | `python/` |
-| inflect-sim-core (`simulation-core`) | [INFLECT-Praenora/inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) | `9a10a27` | `python/` (site-packages) |
-| Engines tellurium, copasi, rust | viva-tellurium, viva-copasi, viva-core (pinned by inflect-sim-core) | `uv.lock` | `python/` (site-packages) |
+| inflect-sim-core (`simulation-core`) | [INFLECT-Praenora/inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) | `9a05cf5` | `python/` (site-packages) |
+| Engines tellurium, copasi, rust | viva-tellurium, viva-copasi, viva-rust-core (pinned by inflect-sim-core) | `uv.lock` | `python/` (site-packages) |
 | Engine biogears: BioGears 8.2.0 | [BioGearsEngine/core](https://github.com/BioGearsEngine/core) | `8.2.0` | `biogears/` |
 | pybiogears | [vivarium-collective/pybiogears](https://github.com/vivarium-collective/pybiogears) | `01db2ef` | `python/` (site-packages) |
 | Xerces-C 3.3.0 | [apache/xerces-c](https://github.com/apache/xerces-c) | `v3.3.0` | `biogears/lib` |
@@ -41,15 +41,6 @@ The last command writes
 and its `.sha256` file. On Linux and Windows, use the `linux-x64-release` and `windows-x64-release`
 presets. `-DPRAENORA_PYENV_ENGINES=...` selects the engines
 ([docs/building.md](docs/building.md#options)).
-
-## Status
-
-Verified on macOS arm64 with AppleClang 17 and CPython 3.12.16: the build with the default engines
-(tellurium, copasi, biogears, rust), all checks of `ctest` (among them a simulation with each
-engine, a program that embeds the interpreter, and the bundle moved to another directory), and the
-archive. The Linux and Windows presets are written but not yet verified. The GitHub Actions
-workflow is written but has not yet passed (not yet verified), and no release has been published.
-The Praenora runtime does not consume the bundles yet.
 
 ## Documentation
 
