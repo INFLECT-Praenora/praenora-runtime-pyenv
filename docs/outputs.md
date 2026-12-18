@@ -18,7 +18,7 @@ licenses of what it holds.
                                   lib/libpython3.12.dylib (.so.1.0 on Linux; python312.dll and
                                   libs/python312.lib on Windows), include/python3.12/, the
                                   standard library and lib/python3.12/site-packages/ with the
-                                  installed distributions
+                                  installed distributions; on Linux, also lib/libexpat.so.1
   biogears/                       with the biogears engine only: lib/ (BioGears' and Xerces-C's
                                   shared libraries) and share/biogears/runtime/ (BioGears' data,
                                   the directory that BIOGEARS_RUNTIME names)
@@ -89,7 +89,7 @@ value that could not be determined is `null`. Object members are in alphabetical
 | `python` | `version`, `abi`, `implementation`, the python-build-standalone `release`, `archive` and `sha256`, and the paths `home`, `executable`, `library`, `include_dir`, `site_packages`; `licenses`: CPython's license file. |
 | `tools` | The versions of `uv`, `rust` and `xsd` that built the bundle (`null` when not used). |
 | `lock` | `sha256`: the SHA-256 of the `uv.lock` the bundle was installed from. |
-| `upstreams.<name>` | For each upstream the bundle holds: `repository`, `ref`, `commit`, `modified`, `version` and `licenses`. |
+| `upstreams.<name>` | For each upstream the bundle holds: `repository`, `ref`, `commit`, `modified`, `version` and `licenses`. `expat` (Linux only) comes from its release archive: `ref` is the release tag, `commit` the tag's commit, and `archive` and `sha256` name the archive and its SHA-256. |
 | `engines.<name>` | For each engine: its wrapper `distribution` and `version`; for `biogears`, `runtime_dir`. |
 | `distributions` | Every installed distribution: `name`, `version`, `source` (`registry`, `git+<url>@<commit>` or `local`), `license` (from its metadata) and `license_files`. |
 | `excluded` | The distributions that the bundle must not hold. |
@@ -163,10 +163,39 @@ A consumer runs `PraenoraRuntimePyenv_PYTHON_EXECUTABLE` with the variables of
 and `-B`. Console scripts in
 `python/bin` find the interpreter beside them; prefer `python -m <module>`. On Linux, the
 interpreter needs no `LD_LIBRARY_PATH`: `python3.12` is linked statically, and every binary of the
-bundle that needs a library of the bundle, such as `libpython3.12.so.1.0`, finds it through a run
-path relative to itself, not in the system's library directories. `bundle.manifest` checks the run
-paths, and `python.unittest` runs roadrunner without `LD_LIBRARY_PATH`
-([building.md](building.md#checking-a-bundle)).
+bundle that needs a library of the bundle, such as `libpython3.12.so.1.0` or `libexpat.so.1`,
+finds it through a run path relative to itself, not in the system's library directories.
+`bundle.manifest` checks the run paths, and `python.unittest` runs roadrunner without
+`LD_LIBRARY_PATH` ([building.md](building.md#checking-a-bundle)).
+
+### System libraries on Linux
+
+The Linux bundle takes only the libraries of glibc, of the GCC runtime and of zlib from the system.
+`PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES` (`cmake/PraenoraPyenvVersions.cmake`) lists them, and
+`bundle.manifest` fails when a binary of the bundle needs any other library that the bundle does
+not hold. The versions are the highest that a binary of the `linux-x64-release` bundle with the
+default engines needs, as `readelf` shows them for a build on Ubuntu 24.04:
+
+| Library | Debian and Ubuntu package | Highest version needed |
+|---|---|---|
+| `libc.so.6`, `libm.so.6`, `libdl.so.2`, `libpthread.so.0`, `librt.so.1`, `libutil.so.1`, `ld-linux-x86-64.so.2` | `libc6` (glibc) | `GLIBC_2.38`, which BioGears, Xerces-C and pybiogears need |
+| `libcrypt.so.1` | `libcrypt1`; only CPython's `crypt` module loads it | `GLIBC_2.2.5` |
+| `libstdc++.so.6` | `libstdc++6` (GCC) | `GLIBCXX_3.4.32` and `CXXABI_1.3.13` (GCC 13.2), which BioGears and pybiogears need |
+| `libgcc_s.so.1` | `libgcc-s1` (GCC) | `GCC_7.0.0` |
+| `libz.so.1` | `zlib1g` | `ZLIB_1.2.3.4` |
+
+A system therefore needs glibc 2.38 or newer and the `libstdc++` of GCC 13.2 or newer, such as
+Ubuntu 24.04 or Debian 13. The image `debian:trixie-slim` (Debian 13) provides every library of the
+table and no `libexpat.so.1`; the bundle passes the check on it
+([building.md](building.md#on-a-minimal-linux-system)). Other distributions are not yet verified.
+
+The wheels of python-libsbml, python-libsedml, python-libnuml and python-libcombine need
+`libexpat.so.1`, which the manylinux policy, like `libz.so.1`, counts as a library of the system,
+and which minimal systems such as `debian:trixie-slim` lack. The bundle holds its own:
+`python/lib/libexpat.so.1`, built from Expat's release archive
+([upstreams.md](upstreams.md#expat)), which those extension modules find through their run paths.
+The Linux bundles of versions 0.1.0 and 0.2.0 do not hold it; on a system without libexpat, their
+`import tellurium` fails.
 
 ### Notes for consumers
 
@@ -205,7 +234,7 @@ into `licenses/`:
 - `praenora-runtime-pyenv/LICENSE`, this repository's license;
 - `python/LICENSE.txt`, CPython's license, as python-build-standalone ships it;
 - `<upstream>/<path>`, the license files of each upstream that `cmake/PraenoraPyenvVersions.cmake`
-  lists (`PRAENORA_PYENV_<UP>_LICENSES`);
+  lists (`PRAENORA_PYENV_<UP>_LICENSES`), Expat's from its release archive;
 - `python-packages/<distribution>/<path>`, the license files in each installed distribution's
   `.dist-info` directory.
 
@@ -221,6 +250,7 @@ file (`source.licenses`, `python.licenses`, `upstreams.<name>.licenses`,
 | BioGears 8.2.0, with its bundled minizip and zlib | Apache License 2.0; zlib license |
 | pybiogears | Apache License 2.0 |
 | Xerces-C 3.3.0 | Apache License 2.0 |
+| Expat 2.11.0 (Linux) | MIT License |
 | Eigen 3.4.0 (compiled into BioGears) | MPL 2.0; some files under the licenses that `COPYING.README` names |
 | CodeSynthesis XSD's generated code and `libxsd` headers (compiled into BioGears) | GPL 2.0 with the FLOSS License Exception |
 | python-copasi | Artistic License (its metadata) |

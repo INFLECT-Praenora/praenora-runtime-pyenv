@@ -34,8 +34,10 @@ Its jobs:
    or enters the Visual Studio 2022 developer environment (Windows). It runs the commands of
    [building.md](building.md#presets): configure, build, `ctest`, and the `package` target. It
    checks that the manifest records unmodified sources (`source.modified` and every
-   `upstreams.<name>.modified` are `false`) and uploads the archive and its `.sha256` file as a
-   workflow artifact named after the preset, kept for 7 days.
+   `upstreams.<name>.modified` are `false`). The Linux job then checks its archive on a minimal
+   system, a container of `debian:trixie-slim` without libexpat
+   ([building.md](building.md#on-a-minimal-linux-system)). Each job uploads the archive and its
+   `.sha256` file as a workflow artifact named after the preset, kept for 7 days.
 3. **Draft release**, with `publish` only: downloads the archives, checks that their names carry
    the version and that they match their `.sha256` files, writes release notes with the upstreams
    and engines from the Linux bundle's manifest, and creates the draft release `v<version>` of the

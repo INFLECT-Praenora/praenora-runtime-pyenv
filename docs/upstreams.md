@@ -13,6 +13,7 @@ changes in a way that affects the bundle, and what is known about it. How to upd
 | [BioGears](https://github.com/BioGearsEngine/core) | tag `8.2.0` (`c5227b6`) | submodule `external/biogears` |
 | [pybiogears](https://github.com/vivarium-collective/pybiogears) | commit `01db2ef` (`main`; untagged) | submodule `external/pybiogears` |
 | [Xerces-C](https://github.com/apache/xerces-c) | tag `v3.3.0` | submodule `external/xerces-c` |
+| [Expat](https://github.com/libexpat/libexpat) (Linux) | release 2.11.0, tag `R_2_11_0` (`bbdb35e`) | release archive URL and SHA-256 |
 | [Eigen](https://gitlab.com/libeigen/eigen) | tag `3.4.0` | submodule `external/eigen` |
 | CPython 3.12.16 | python-build-standalone release `20261123` | archive URL and SHA-256 per platform |
 | Python distributions | exact versions, with hashes; git sources by commit | `uv.lock`, from `pyproject.toml` |
@@ -40,6 +41,8 @@ Each guard stops the configuration, the build or a test, with a message that nam
 | A distribution's version changes | The bundle step compares it with `PRAENORA_PYENV_EXPECTED_VERSIONS`. |
 | An excluded distribution comes back | The bundle step and `python.unittest`. |
 | A distribution without license files appears | The bundle step, unless it is on `PRAENORA_PYENV_LICENSE_ALLOWLIST`. |
+| A Linux binary starts to need a library of the system other than glibc's, the GCC runtime's and zlib's | `bundle.manifest` compares it with `PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES`, also when the build machine has the library. |
+| The Linux bundle does not run on a minimal system | The workflow runs `tests/run_minimal.cmake` on the Linux archive ([building.md](building.md#on-a-minimal-linux-system)). |
 | inflect-sim-core's code starts importing a package the bundle lacks | `python.unittest` imports every module of `viva_simulation_core`. |
 | inflect-sim-core adds, removes or renames an engine | `python.unittest` compares `known_engines()` with the engine table. |
 | The entry points change | `python.unittest` checks `simulate`, `SimulationRequest`, `SimulationResult`, `VerificationReport`, `catalog`, `call`, `connect`, `run`. |
@@ -115,6 +118,26 @@ The `biogears` engine runs BioGears 8.2.0 through pybiogears, built against it, 
   BioGears (generated schema headers, the data directory, load paths on macOS), in CMake.
 - Not supported on Windows: pybiogears' build script covers macOS and Linux only, and
   CodeSynthesis XSD has no package on the Windows runner.
+
+## Expat
+
+The Linux wheels of python-libsbml 5.21.2, python-libsedml 2.0.34, python-libnuml 1.1.8 and
+python-libcombine 0.2.20, which tellurium requires, are built against Expat and need
+`libexpat.so.1` from the system; they have no run path. auditwheel 6.4.2 finds each wheel
+consistent with its manylinux tag: its manylinux policies count `libexpat.so.1`, like `libz.so.1`,
+among the libraries that a system provides. Minimal systems, such as the image
+`debian:trixie-slim`, lack it; there, `import libsbml` fails, and `import tellurium` fails with
+`No module named 'tesbml'`.
+
+On Linux, the build therefore compiles Expat from its release archive, pinned by URL and SHA-256
+in `cmake/PraenoraPyenvVersions.cmake` (`PRAENORA_PYENV_EXPAT_*`), as a shared library only
+(no tools, examples, tests or documentation), and the bundle step installs `libexpat.so.1` into
+`python/lib` ([building.md](building.md#what-the-build-does)). The extension modules use no
+versioned symbols of Expat, and the interpreter, which loads extension modules with `RTLD_NOW`,
+resolves all their symbols against Expat 2.11.0 when it imports them. The manifest records the
+archive and its SHA-256 (`upstreams.expat`). The macOS and Windows bundles do not hold Expat. Expat is not a
+submodule and the drift report does not follow it; a new release is taken by hand
+([building.md](building.md#updating-an-upstream)).
 
 ## The drift report
 

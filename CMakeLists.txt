@@ -7,7 +7,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING
     "Minimum macOS version of what the build compiles (macOS only)")
 
 project(praenora_runtime_pyenv
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "Python environment of the Praenora runtime"
     HOMEPAGE_URL "https://github.com/INFLECT-Praenora/praenora-runtime-pyenv"
     LANGUAGES C CXX)
@@ -61,7 +61,10 @@ endif()
 # The lock matches pyproject.toml and the inflect-sim-core submodule.
 praenora_pyenv_check_lock("${PRAENORA_PYENV_STAGE_EXECUTABLE}")
 
-# The native build of the biogears engine, then the Python environment.
+# The native builds: Expat on Linux, and those of the biogears engine; then the Python environment.
+if(PRAENORA_PYENV_OS STREQUAL "linux")
+    include(PraenoraPyenvExpat)
+endif()
 if(biogears IN_LIST PRAENORA_PYENV_ENGINES_RESOLVED)
     include(PraenoraPyenvNative)
 endif()

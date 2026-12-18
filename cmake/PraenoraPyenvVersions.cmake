@@ -20,6 +20,14 @@
 #                                         pinned at, the commit, the branch the drift report
 #                                         follows (empty for a release tag), its path below the
 #                                         source directory and its license files (paths in it)
+#   PRAENORA_PYENV_EXPAT_REPOSITORY, _REF, _COMMIT, _VERSION, _URL, _SHA256, _LICENSES
+#                                         Expat, built from its release archive on Linux: its
+#                                         repository, the release tag and its commit, the version,
+#                                         the archive's URL and SHA-256, and its license files
+#                                         (paths in the archive)
+#   PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES the libraries that the Linux bundle's binaries may load
+#                                         from the system
+#   PRAENORA_PYENV_LINUX_CHECK_IMAGE      the container image of the check on a minimal Linux system
 #   PRAENORA_PYENV_VIVA_SOURCES           name=revision of the git sources this repository's
 #                                         pyproject.toml pins as inflect-sim-core's does
 #   PRAENORA_PYENV_OVERRIDES_NOT_REPEATED distributions whose entries of inflect-sim-core's
@@ -100,6 +108,34 @@ set(PRAENORA_PYENV_EIGEN_PATH "external/eigen")
 # Eigen is MPL 2.0; some of its files are under the other licenses that COPYING.README names.
 set(PRAENORA_PYENV_EIGEN_LICENSES COPYING.README COPYING.MPL2 COPYING.APACHE COPYING.BSD
     COPYING.GPL COPYING.LGPL COPYING.MINPACK)
+
+# Expat, on Linux only (docs/upstreams.md#expat). python-libsbml, python-libsedml, python-libnuml
+# and python-libcombine need libexpat.so.1, which the manylinux policy counts as a library of the
+# system and which minimal systems lack. The build compiles Expat from this release archive and
+# installs libexpat.so.1 into python/lib.
+set(PRAENORA_PYENV_EXPAT_REPOSITORY "https://github.com/libexpat/libexpat")
+set(PRAENORA_PYENV_EXPAT_REF "R_2_11_0")
+set(PRAENORA_PYENV_EXPAT_COMMIT "bbdb35e85b68284cb20ad8876c56e9b80175babb")
+set(PRAENORA_PYENV_EXPAT_VERSION "2.11.0")
+set(PRAENORA_PYENV_EXPAT_URL
+    "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz")
+set(PRAENORA_PYENV_EXPAT_SHA256
+    "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa")
+set(PRAENORA_PYENV_EXPAT_LICENSES "COPYING")
+
+# The libraries that the Linux bundle's binaries may load from the system: glibc's, the GCC
+# runtime's and zlib's (docs/outputs.md#system-libraries-on-linux). bundle.manifest stops at any
+# other library that a binary needs and the bundle does not hold.
+set(PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES
+    ld-linux-x86-64.so.2 libc.so.6 libcrypt.so.1 libdl.so.2 libm.so.6 libpthread.so.0 librt.so.1
+    libutil.so.1
+    libgcc_s.so.1 libstdc++.so.6
+    libz.so.1)
+
+# The image of the check on a minimal Linux system (tests/run_minimal.cmake): Debian 13 without
+# libexpat, pinned by the digest of its index.
+set(PRAENORA_PYENV_LINUX_CHECK_IMAGE "debian:trixie-slim@sha256:\
+8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0")
 
 # The git sources that inflect-sim-core pins in its own [tool.uv.sources] and that this
 # repository's pyproject.toml names too; configuration stops when the two differ.

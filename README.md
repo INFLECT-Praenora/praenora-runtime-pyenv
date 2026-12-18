@@ -21,6 +21,7 @@ for Linux x86-64, macOS arm64 and Windows x86-64, and releases of this repositor
 | Engine biogears: BioGears 8.2.0 | [BioGearsEngine/core](https://github.com/BioGearsEngine/core) | `8.2.0` | `biogears/` |
 | pybiogears | [vivarium-collective/pybiogears](https://github.com/vivarium-collective/pybiogears) | `01db2ef` | `python/` (site-packages) |
 | Xerces-C 3.3.0 | [apache/xerces-c](https://github.com/apache/xerces-c) | `v3.3.0` | `biogears/lib` |
+| Expat 2.11.0 (Linux) | [libexpat/libexpat](https://github.com/libexpat/libexpat) | `R_2_11_0` (archive SHA-256) | `python/lib` |
 | Eigen 3.4.0 | [libeigen/eigen](https://gitlab.com/libeigen/eigen) | `3.4.0` | compiled into BioGears |
 
 ## Quick start

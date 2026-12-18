@@ -18,10 +18,12 @@ Actions builds the bundles and how they are published is in [releasing.md](relea
 - For the `rust` engine: Rust 1.83 or newer with cargo (rustup). On Windows, cargo must be on
   `PATH`.
 - For the `biogears` engine: CodeSynthesis XSD (Homebrew `xsd`; Debian and Ubuntu `xsdcxx`), which
-  generates BioGears' schema code; on Linux, also patchelf.
-- Network access during configuration and the first build: the CPython archive, the distributions
-  of `uv.lock` and the git sources it names are downloaded, each checked against the SHA-256 or
-  commit that pins it. A second build of the same tree needs no network
+  generates BioGears' schema code.
+- On Linux: patchelf, which gives extension modules run paths into the bundle and makes BioGears'
+  load paths relative.
+- Network access during configuration and the first build: the CPython archive, Expat's release
+  archive (Linux), the distributions of `uv.lock` and the git sources it names are downloaded,
+  each checked against the SHA-256 or commit that pins it. A second build of the same tree needs no network
   ([Options](#options), `PRAENORA_PYENV_OFFLINE`).
 
 Nothing else is needed: CPython comes from the pinned archive, and no interpreter of the build
@@ -85,7 +87,10 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    which stops the configuration when `uv.lock` does not match `pyproject.toml` or
    `external/inflect-sim-core`.
 2. **CPython** (`pyenv_interpreter`) is copied into `<bundle>/python`.
-3. **BioGears** (with `biogears`): Eigen, Xerces-C and BioGears 8.2.0 are built from their
+3. **Expat** (Linux, `pyenv_expat`, `cmake/PraenoraPyenvExpat.cmake`): Expat's release archive is
+   downloaded into `build/<preset>/downloads`, checked against its SHA-256, and its shared library
+   is built into a work prefix in `build/<preset>/work` ([upstreams.md](upstreams.md#expat)).
+4. **BioGears** (with `biogears`): Eigen, Xerces-C and BioGears 8.2.0 are built from their
    submodules into work prefixes in `build/<preset>/work`, with the options of pybiogears' own
    build script (no tools, tests, examples or website; Boost not used). Xerces-C is built without
    network access or ICU, so that it needs only the system's libraries. BioGears' CMake modules
@@ -96,7 +101,7 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    (`cmake/praenora_pyenv_biogears_bundle.cmake`) copies BioGears' and Xerces-C's shared libraries
    into `<bundle>/biogears/lib`, with load paths relative to themselves, and BioGears' data into
    `<bundle>/biogears/share/biogears/runtime`.
-4. **The Python environment** (`pyenv_environment`): `uv sync --frozen` installs the distributions
+5. **The Python environment** (`pyenv_environment`): `uv sync --frozen` installs the distributions
    of `uv.lock` for the enabled engines into the bundle's interpreter, without resolving anything.
    simulation-core is reinstalled from its submodule each time, and pybiogears is rebuilt with
    BioGears; a new submodule commit installs the environment again and rebuilds BioGears, Xerces-C
@@ -105,11 +110,13 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    `pyproject.toml` pins, the project's compilers and its macOS deployment target. pybiogears'
    build gets BioGears' CMake package and the same Eigen, Xerces-C and XSD as CMake definitions
    (`--config-settings-package`).
-5. **The bundle step** (`pyenv_bundle`, `cmake/PraenoraPyenvBundle.cmake`) stops when a
+6. **The bundle step** (`pyenv_bundle`, `cmake/PraenoraPyenvBundle.cmake`) stops when a
    distribution has another version than `PRAENORA_PYENV_EXPECTED_VERSIONS`, when an excluded
    distribution is installed, or when a distribution ships no license file and is not on
-   `PRAENORA_PYENV_LICENSE_ALLOWLIST`. It copies the license files into `licenses/`, makes the
-   bundle relocatable (console scripts find the interpreter beside them; metadata files that name
+   `PRAENORA_PYENV_LICENSE_ALLOWLIST`. It copies the license files into `licenses/`. On Linux, it
+   copies `libexpat.so.1` into `<bundle>/python/lib` and appends to the run path of each shared
+   object in site-packages that needs it an entry relative to the object (`$ORIGIN/...`) that
+   reaches that directory. It makes the bundle relocatable (console scripts find the interpreter beside them; metadata files that name
    the build machine are removed; software bills of materials of distributions built here name
    uv's cache as `uv-cache`, with their RECORD entries updated; pybiogears finds BioGears relative
    to itself; on Linux, `python3.12-config`, CPython's shell script, gets the quotes that it needs
@@ -145,7 +152,9 @@ The target `package` builds everything, then archives the bundle with CPack.
   (pybiogears' extension module and `biogears/lib`) load BioGears and Xerces-C from
   `biogears/lib` and no other library from outside the bundle but the operating system's. On
   Linux, every ELF file of the bundle that needs a library of the bundle reaches it through a run
-  path entry relative to the file (`$ORIGIN`).
+  path entry relative to the file (`$ORIGIN`), every other library that it needs is one of
+  `PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES` ([outputs.md](outputs.md#system-libraries-on-linux)),
+  and the manifest records Expat with its pinned archive.
 - `bundle.embed`: a program that embeds the bundle's CPython, built with the bundle as its only
   prefix ([outputs.md](outputs.md#embedding)), runs a simulation with `PYTHONPATH` and `PYTHONHOME`
   set and a `workspace.yaml` in its current directory, and writes no bytecode into the bundle. The CMake package refuses a newer
@@ -158,6 +167,28 @@ The target `package` builds everything, then archives the bundle with CPack.
   repositories of the test's own.
 - `docs.consistency`: the links of the documentation resolve, and no file names a path on a
   developer's machine.
+
+### On a minimal Linux system
+
+The build machine has libraries that a minimal Linux system lacks, so a bundle can pass `ctest`
+there and fail elsewhere. `tests/run_minimal.cmake` checks a Linux archive, or a bundle directory,
+in a container of `PRAENORA_PYENV_LINUX_CHECK_IMAGE`, the image `debian:trixie-slim` pinned by
+digest, which has no libexpat. It needs Docker; on an arm64 machine, Docker runs the x86-64 image
+in emulation.
+
+```sh
+cmake -DARCHIVE=build/linux-x64-release/package/<name>.tar.xz \
+      -DWORK_DIR=build/linux-x64-release/minimal -P tests/run_minimal.cmake
+cmake -DBUNDLE=install/linux-x64-release -P tests/run_minimal.cmake      # a bundle directory
+```
+
+With the bundle mounted read-only and without network access, `tests/minimal/check_minimal.py`
+runs with the bundle's interpreter and checks that `ldconfig -p` lists no `libexpat.so.1` (the
+image does not provide what the bundle must hold), that `ldd` finds every library that an ELF file
+of the bundle needs, other than those of `PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES` that the image
+lacks, and every symbol version, and that `libsbml`, `libsedml`, `libnuml`, `libcombine` and
+`tellurium` import without `LD_LIBRARY_PATH` and map `libexpat.so.1` from the bundle only. The
+workflow runs it on the Linux archive ([releasing.md](releasing.md#the-workflow)).
 
 ## Updating an upstream
 
@@ -193,6 +224,10 @@ versions and the bundle's version change together. For a new inflect-sim-core co
    ([outputs.md](outputs.md#versions)), update the tables of [README.md](../README.md) and
    [upstreams.md](upstreams.md), then stage the submodule and the files together.
 
+Expat is not a submodule. To update it, set `PRAENORA_PYENV_EXPAT_VERSION`, `_REF`, `_COMMIT`
+(the commit of the release tag), `_URL` and `_SHA256` to those of another release of
+[libexpat](https://github.com/libexpat/libexpat/releases), and raise the bundle's version.
+
 Never commit changes inside a submodule's working tree: the manifest records an upstream whose
 working tree differs from its commit as `modified`, and the workflow refuses it.
 
@@ -201,10 +236,12 @@ working tree differs from its commit as `modified`, and the workflow refuses it.
 - **macOS.** The bundle's binaries need the macOS version that the manifest states
   (`platform.os_min_version`), 15.0 for the verified bundle; a consumer's deployment target must be
   at least that version. The measurement leaves out the binaries that
-  (`platform.os_min_version`); a consumer's deployment target must be at least that version. The measurement leaves out the binaries that
   `PRAENORA_PYENV_OS_MIN_VERSION_IGNORE` names, with the reason: debugpy's helper for attaching its
   debugger to another process, which targets macOS 15.0 and is not loaded to simulate.
 - **Linux.** The bundle runs on the distribution it was built on
-  (`platform.distribution`) or a newer one. patchelf makes BioGears' and pybiogears' load paths
-  relative.
+  (`platform.distribution`) or a newer one: it takes only glibc's, the GCC runtime's and zlib's
+  libraries from the system, and needs glibc 2.38 or newer and the `libstdc++` of GCC 13.2 or newer
+  ([outputs.md](outputs.md#system-libraries-on-linux)). patchelf makes BioGears' and pybiogears'
+  load paths relative, and gives the extension modules that need `libexpat.so.1` a run path to
+  `python/lib`.
 - **Windows.** Without `biogears`. cargo must be on `PATH` before configuring.

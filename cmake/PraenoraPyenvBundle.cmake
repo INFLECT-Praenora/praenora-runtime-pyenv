@@ -234,17 +234,26 @@ endif()
 file(COPY "${_cpython_license}" DESTINATION "${LICENSES}/python")
 set(_python_licenses "licenses/python/LICENSE.txt")
 
-# The upstreams that the bundle holds: inflect-sim-core always; the others with BioGears.
+# The upstreams that the bundle holds: inflect-sim-core always; the others with BioGears; Expat on
+# Linux, whose license files are in its unpacked archive rather than in a submodule.
 set(_upstreams inflect-sim-core)
 if(biogears IN_LIST PRAENORA_PYENV_ENGINES_RESOLVED)
     list(APPEND _upstreams biogears pybiogears xerces-c eigen)
+endif()
+if(PRAENORA_PYENV_OS STREQUAL "linux")
+    list(APPEND _upstreams expat)
 endif()
 foreach(_upstream IN LISTS _upstreams)
     string(TOUPPER "${_upstream}" _up)
     string(REPLACE "-" "_" _up "${_up}")
     set(_upstream_${_up}_licenses "")
+    if(_upstream STREQUAL "expat")
+        set(_upstream_dir "${PRAENORA_PYENV_EXPAT_SOURCE_DIR}")
+    else()
+        set(_upstream_dir "${PROJECT_SOURCE_DIR}/${PRAENORA_PYENV_${_up}_PATH}")
+    endif()
     foreach(_file IN LISTS PRAENORA_PYENV_${_up}_LICENSES)
-        set(_path "${PROJECT_SOURCE_DIR}/${PRAENORA_PYENV_${_up}_PATH}/${_file}")
+        set(_path "${_upstream_dir}/${_file}")
         if(NOT EXISTS "${_path}")
             message(FATAL_ERROR "The license file ${_file} of ${_upstream} does not exist "
                 "(PRAENORA_PYENV_${_up}_LICENSES in cmake/PraenoraPyenvVersions.cmake).")
@@ -450,6 +459,54 @@ else()
     endif()
 endif()
 
+# Linux: libexpat.so.1, built from Expat's release archive (cmake/PraenoraPyenvExpat.cmake), goes
+# into python/lib. Wheels such as python-libsbml's need it, and the manylinux policy lets them take
+# it from the system, but minimal systems lack it (docs/upstreams.md#expat). Every shared object in
+# site-packages that needs it gets a run path entry relative to itself that reaches python/lib,
+# after the entries that it has.
+if(PRAENORA_PYENV_OS STREQUAL "linux")
+    find_program(_patchelf patchelf)
+    if(NOT _patchelf)
+        message(FATAL_ERROR "patchelf is needed to give extension modules a run path to "
+            "libexpat.so.1 (docs/building.md#requirements).")
+    endif()
+    set(_expat_lib_dir "${BUNDLE}/python/lib")
+    file(COPY_FILE "${PRAENORA_PYENV_EXPAT_PREFIX}/lib/libexpat.so.1"
+        "${_expat_lib_dir}/libexpat.so.1")
+    file(GLOB_RECURSE _shared_objects LIST_DIRECTORIES false "${SITE}/*.so" "${SITE}/*.so.*")
+    set(_expat_users "")
+    foreach(_object IN LISTS _shared_objects)
+        if(IS_SYMLINK "${_object}")
+            continue()
+        endif()
+        execute_process(COMMAND "${_patchelf}" --print-needed "${_object}"
+            RESULT_VARIABLE _result OUTPUT_VARIABLE _needed ERROR_QUIET ENCODING UTF-8)
+        if(NOT _result EQUAL 0 OR NOT _needed MATCHES "(^|\n)libexpat\\.so\\.1(\n|$)")
+            continue()
+        endif()
+        get_filename_component(_object_dir "${_object}" DIRECTORY)
+        file(RELATIVE_PATH _to_lib "${_object_dir}" "${_expat_lib_dir}")
+        string(REGEX REPLACE "/$" "" _to_lib "${_to_lib}")
+        set(_entry "$ORIGIN/${_to_lib}")
+        execute_process(COMMAND "${_patchelf}" --print-rpath "${_object}"
+            OUTPUT_VARIABLE _rpath OUTPUT_STRIP_TRAILING_WHITESPACE ENCODING UTF-8)
+        string(REPLACE ":" ";" _entries "${_rpath}")
+        if(NOT _entry IN_LIST _entries)
+            if(_rpath STREQUAL "")
+                set(_rpath "${_entry}")
+            else()
+                string(APPEND _rpath ":${_entry}")
+            endif()
+            _run("${_patchelf}" --set-rpath "${_rpath}" "${_object}")
+        endif()
+        file(RELATIVE_PATH _object_rel "${BUNDLE}" "${_object}")
+        list(APPEND _expat_users "${_object_rel}")
+    endforeach()
+    list(LENGTH _expat_users _count)
+    message(STATUS "praenora-runtime-pyenv: libexpat.so.1 in python/lib, for ${_count} "
+        "extension modules")
+endif()
+
 # pybiogears' extension module names BioGears' library directory in the build tree; it gets a
 # load path relative to itself to <bundle>/biogears/lib.
 if(biogears IN_LIST PRAENORA_PYENV_ENGINES_RESOLVED)
@@ -612,6 +669,8 @@ foreach(_upstream IN LISTS _upstreams)
         set(_version "${_dist_simulation-core_version}")
     elseif(_upstream STREQUAL "pybiogears")
         set(_version "${_dist_pybiogears_version}")
+    elseif(_upstream STREQUAL "expat")
+        set(_version "${PRAENORA_PYENV_EXPAT_VERSION}")
     else()
         string(REGEX REPLACE "^v" "" _version "${PRAENORA_PYENV_${_up}_REF}")
     endif()
@@ -628,6 +687,13 @@ foreach(_upstream IN LISTS _upstreams)
     string(JSON _upstreams_json SET "${_upstreams_json}" ${_upstream} "{\"repository\": \
 ${_repository}, \"ref\": ${_ref}, \"commit\": ${_commit}, \"modified\": ${_upstream_modified}, \
 \"version\": ${_version}, \"licenses\": ${_files}}")
+    # Expat comes from its release archive, checked against its SHA-256.
+    if(_upstream STREQUAL "expat")
+        _json_string(_archive "${PRAENORA_PYENV_EXPAT_URL}")
+        _json_string(_sha256 "${PRAENORA_PYENV_EXPAT_SHA256}")
+        string(JSON _upstreams_json SET "${_upstreams_json}" expat archive "${_archive}")
+        string(JSON _upstreams_json SET "${_upstreams_json}" expat sha256 "${_sha256}")
+    endif()
 endforeach()
 _set(upstreams "${_upstreams_json}")
 

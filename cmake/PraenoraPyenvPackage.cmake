@@ -2,8 +2,9 @@
 #
 # - The target pyenv_bundle (part of the default build) runs cmake/PraenoraPyenvBundle.cmake after
 #   the installation of the Python environment. It checks the installed distributions, copies the
-#   license files into licenses/, makes the bundle relocatable and writes the manifest
-#   praenora-runtime-pyenv.json and the CMake package PraenoraRuntimePyenv (docs/outputs.md).
+#   license files into licenses/, installs libexpat.so.1 on Linux, makes the bundle relocatable and
+#   writes the manifest praenora-runtime-pyenv.json and the CMake package PraenoraRuntimePyenv
+#   (docs/outputs.md).
 # - The target package (CPack) builds everything, then archives the bundle as
 #   package/<package name>.tar.xz (.zip on Windows) in the build tree, with a top-level directory
 #   of the same name and a .sha256 file beside it.
@@ -31,7 +32,8 @@ set(_praenora_pyenv_variables
     PRAENORA_PYENV_PYTHON_SITE_PACKAGES_REL
     PRAENORA_PYENV_RUST_VERSION PRAENORA_PYENV_XSD_VERSION PRAENORA_PYENV_UV_CACHE_DIR
     PRAENORA_PYENV_ENGINES_RESOLVED
-    PRAENORA_PYENV_BIOGEARS_LIB_REL PRAENORA_PYENV_BIOGEARS_RUNTIME_REL)
+    PRAENORA_PYENV_BIOGEARS_LIB_REL PRAENORA_PYENV_BIOGEARS_RUNTIME_REL
+    PRAENORA_PYENV_EXPAT_PREFIX PRAENORA_PYENV_EXPAT_SOURCE_DIR)
 foreach(_praenora_pyenv_engine IN LISTS PRAENORA_PYENV_KNOWN_ENGINES)
     string(TOUPPER "${_praenora_pyenv_engine}" _praenora_pyenv_engine_up)
     list(APPEND _praenora_pyenv_variables
@@ -58,6 +60,9 @@ add_custom_target(pyenv_bundle ALL
 add_dependencies(pyenv_bundle pyenv_environment)
 if(TARGET pyenv_biogears_bundle)
     add_dependencies(pyenv_bundle pyenv_biogears_bundle)
+endif()
+if(TARGET pyenv_expat)
+    add_dependencies(pyenv_bundle pyenv_expat)
 endif()
 
 # The archive: the bundle directory as it is after the build.
