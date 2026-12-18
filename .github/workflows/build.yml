@@ -115,7 +115,8 @@ jobs:
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
-      # Ninja, and for the biogears engine CodeSynthesis XSD and patchelf (Linux).
+      # Ninja; for the biogears engine CodeSynthesis XSD; patchelf (Linux), which gives extension
+      # modules run paths into the bundle.
       - name: Install the build tools (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -169,6 +170,17 @@ jobs:
           fi
       - name: Archive the bundle
         run: cmake --build --preset ${{ matrix.preset }} --target package
+      # The Linux archive in a container of a minimal Debian image without libexpat: ldd finds
+      # every library that the bundle's binaries need, and libsbml and tellurium import
+      # (docs/building.md#on-a-minimal-linux-system).
+      - name: Check the archive on a minimal system (Linux)
+        if: runner.os == 'Linux'
+        env:
+          PACKAGE_DIR: build/${{ matrix.preset }}/package
+        run: |
+          archives=("$PACKAGE_DIR"/*.tar.xz)
+          cmake "-DARCHIVE=${archives[0]}" "-DWORK_DIR=$RUNNER_TEMP/minimal" \
+              -P tests/run_minimal.cmake
       - name: Upload the archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

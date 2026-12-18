@@ -61,6 +61,36 @@ class ImportsTest(unittest.TestCase):
         module = pathlib.Path(result.stdout.strip()).resolve()
         self.assertTrue(module.is_relative_to(bundle.resolve()), module)
 
+    @unittest.skipUnless(sys.platform == "linux", "Linux only")
+    @support.skip_unless_engine("tellurium")
+    def test_roadrunner_runs_without_ld_library_path(self):
+        # python3.12 is linked statically: an extension module that needs libpython3.12.so.1.0
+        # finds the bundle's through its run path, or fails, or loads a copy of the system's.
+        script = "\n".join([
+            "import roadrunner, tellurium",
+            f"result = tellurium.loada({support.RATE_MODEL!r}).simulate(0, 4, 5)",
+            "print('value', result[-1, 1])",
+            "with open('/proc/self/maps', encoding='utf-8') as maps:",
+            "    for line in maps:",
+            "        fields = line.rstrip('\\n').split(maxsplit=5)",
+            "        if len(fields) == 6 and '/libpython' in fields[5]:",
+            "            print('mapped', fields[5])",
+        ])
+        environment = {name: value for name, value in os.environ.items()
+                       if name != "LD_LIBRARY_PATH"}
+        # UTF-8 mode: the bundle's path may hold non-ASCII characters.
+        result = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "-c", script],
+                                env=environment, capture_output=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        printed = [line.partition(" ")[::2] for line in result.stdout.splitlines()]
+        values = [float(text) for kind, text in printed if kind == "value"]
+        self.assertEqual(len(values), 1, result.stdout)
+        self.assertAlmostEqual(values[0] / support.exact(4), 1.0, delta=1e-5)
+        bundle = support.bundle_dir().resolve()
+        outside = sorted({path for kind, path in printed if kind == "mapped"
+                          and not pathlib.Path(path).resolve().is_relative_to(bundle)})
+        self.assertEqual(outside, [])
+
     def test_excluded_distributions_are_absent(self):
         for name in ("vivarium-workbench", "bigraph-viz"):
             with self.subTest(name=name):

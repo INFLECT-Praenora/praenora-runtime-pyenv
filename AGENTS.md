@@ -20,7 +20,7 @@ Producing bundles that the Praenora runtime can consume takes priority over ever
 ## Setup and commands
 
 Requirements: CMake 3.24+, Ninja, uv 0.11.28, Git, a C and C++ compiler of one toolchain; Rust 1.83+
-for the `rust` engine; CodeSynthesis XSD (and patchelf on Linux) for the `biogears` engine. Details
+for the `rust` engine; CodeSynthesis XSD for the `biogears` engine; patchelf on Linux. Details
 are in [docs/building.md](docs/building.md).
 
 ```sh
@@ -45,25 +45,28 @@ pyproject.toml          the environment's definition (uv project, package = fals
                         extras, excluded distributions, pinned build backends
 uv.lock                 the committed lock, for the three platforms
 cmake/
-  PraenoraPyenvVersions.cmake     pins: CPython archives, uv, Rust minimum, submodules, git
-                                  sources, excluded distributions, expected versions, license
-                                  allow-list; manifest format version
+  PraenoraPyenvVersions.cmake     pins: CPython archives, uv, Rust minimum, submodules, Expat's
+                                  release archive, git sources, excluded distributions, expected
+                                  versions, license allow-list, Linux system libraries, the image
+                                  of the minimal-system check; manifest format version
   PraenoraPyenvPlatform.cmake     OS, architecture, compiler and Python labels; bundle name
   PraenoraPyenvUpstreams.cmake    submodule, source-revision and tag checks
   PraenoraPyenvEngines.cmake      the engine table and the engine selection
   PraenoraPyenvTools.cmake        uv, Rust and CodeSynthesis XSD; the lock check
   PraenoraPyenvInterpreter.cmake  the CPython archive: download, check, unpack
   PraenoraPyenvEnvironment.cmake  the interpreter in the bundle and uv sync
+  PraenoraPyenvExpat.cmake        Expat on Linux (external project from its release archive)
   PraenoraPyenvNative.cmake       Eigen, Xerces-C and BioGears (external projects)
   PraenoraPyenvPackage.cmake      the bundle step target and CPack
-  PraenoraPyenvBundle.cmake       the bundle step (script): checks, licenses, relocation,
-                                  manifest, CMake package
+  PraenoraPyenvBundle.cmake       the bundle step (script): checks, licenses, libexpat (Linux),
+                                  relocation, manifest, CMake package
   praenora_pyenv_*.cmake          scripts: copying a tree with its links, BioGears into the bundle
   PraenoraRuntimePyenvConfig.cmake.in, PraenoraRuntimePyenvConfigVersion.cmake.in
 tests/                  config.* (check_submodules, check_engines, check_pins),
                         python/ (python.unittest),
                         check_manifest.cmake, embed/ and run_embed.cmake, run_relocated.cmake,
-                        tools/ (tools.drift), check_docs.cmake
+                        tools/ (tools.drift), check_docs.cmake; minimal/ and run_minimal.cmake
+                        (the Linux archive in a minimal container; a workflow step, not CTest)
 tools/upstream_drift.py the drift report (not part of the build)
 external/               submodules: inflect-sim-core, biogears, pybiogears, xerces-c, eigen
 .github/workflows/

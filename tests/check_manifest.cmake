@@ -1,7 +1,10 @@
 # Test bundle.manifest: the manifest of the bundle in BUNDLE agrees with the build, lists files
 # that exist, and the bundle holds no excluded distribution and no file that names the build
 # tree, the source tree or uv's cache where a consumer would read it; BioGears' binaries load no
-# library from outside the bundle but the operating system's (docs/building.md#checking-a-bundle).
+# library from outside the bundle but the operating system's; on Linux, every ELF file reaches the
+# libraries of the bundle that it needs through its own relative run path, and needs no library of
+# the system but those of PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES, and the bundle holds Expat
+# (docs/building.md#checking-a-bundle).
 #
 #   cmake -DBUNDLE=<dir> -DPACKAGE_NAME=<name> -DVERSION=<version> -DOS=<os> -DARCH=<arch>
 #         -DCOMPILER_LABEL=<label> -DENGINES=<engines, separated by ','> -DPINS=<file>
@@ -117,6 +120,23 @@ endforeach()
 _json(_value upstreams inflect-sim-core commit)
 check_equal("upstreams.inflect-sim-core.commit" "${_value}"
     "${PRAENORA_PYENV_INFLECT_SIM_CORE_COMMIT}")
+# Expat, from its release archive, on Linux only; libexpat.so.1 in python/lib.
+string(JSON _type ERROR_VARIABLE _missing TYPE "${_manifest}" upstreams expat)
+if(OS STREQUAL "linux")
+    foreach(_member IN ITEMS version commit archive sha256)
+        string(TOUPPER "${_member}" _pin)
+        if(_member STREQUAL "archive")
+            set(_pin URL)
+        endif()
+        _json(_value upstreams expat ${_member})
+        check_equal("upstreams.expat.${_member}" "${_value}" "${PRAENORA_PYENV_EXPAT_${_pin}}")
+    endforeach()
+    check_exists("libexpat.so.1" "python/lib/libexpat.so.1")
+elseif(_missing)
+    _report(TRUE "the manifest names no Expat, which only the Linux bundle holds")
+else()
+    _report(FALSE "the manifest names Expat, which only the Linux bundle holds")
+endif()
 
 # License files: every file the manifest lists exists; every distribution has one, or is on the
 # allow-list.
@@ -295,6 +315,107 @@ if(biogears IN_LIST ENGINES AND OS MATCHES "^(macos|linux)$")
     else()
         _report(TRUE
             "the ${_count} binaries of BioGears load libraries of the bundle or the system")
+    endif()
+endif()
+
+# Linux: every NEEDED entry of an ELF file that names a library of the bundle is found through a
+# run path entry of that file relative to it ($ORIGIN). The loader has no other way into the
+# bundle: python3.12 is linked statically, and a consumer sets no LD_LIBRARY_PATH
+# (docs/outputs.md#a-separate-process). An extension module that
+# needs libpython3.12.so.1.0 without a run path to python/lib does not load in the bundle's
+# interpreter, or loads a libpython3.12.so.1.0 of the system. Every other NEEDED entry names a
+# library of PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES: a library that the build machine has and a
+# minimal system lacks, such as libexpat.so.1 before the bundle held it, stops the check
+# (docs/outputs.md#system-libraries-on-linux).
+if(OS STREQUAL "linux")
+    file(GLOB_RECURSE _files LIST_DIRECTORIES false "${BUNDLE}/*")
+    set(_library_names "")
+    set(_binaries "")
+    foreach(_file IN LISTS _files)
+        get_filename_component(_name "${_file}" NAME)
+        if(_name MATCHES "\\.so(\\.|$)")
+            list(APPEND _library_names "${_name}")
+        endif()
+        if(NOT IS_SYMLINK "${_file}")
+            file(READ "${_file}" _magic LIMIT 4 HEX)
+            if(_magic STREQUAL "7f454c46")
+                list(APPEND _binaries "${_file}")
+            endif()
+        endif()
+    endforeach()
+    set(_offenders "")
+    set(_system_offenders "")
+    set(_system_used "")
+    foreach(_binary IN LISTS _binaries)
+        file(RELATIVE_PATH _binary_rel "${BUNDLE}" "${_binary}")
+        execute_process(COMMAND readelf -d "${_binary}" OUTPUT_VARIABLE _output
+            RESULT_VARIABLE _result ENCODING UTF-8)
+        if(NOT _result EQUAL 0)
+            list(APPEND _offenders "${_binary_rel}: not readable")
+            continue()
+        endif()
+        get_filename_component(_origin "${_binary}" DIRECTORY)
+        set(_search "")
+        string(REGEX MATCHALL "\\((RUNPATH|RPATH)\\)[^\n]*\\[[^]\n]*\\]" _entries "${_output}")
+        foreach(_entry IN LISTS _entries)
+            string(REGEX REPLACE ".*\\[([^]]*)\\]$" "\\1" _entry "${_entry}")
+            string(REPLACE ":" ";" _entry "${_entry}")
+            foreach(_directory IN LISTS _entry)
+                if(_directory MATCHES "^\\$(ORIGIN|\\{ORIGIN\\})(/.*)?$")
+                    list(APPEND _search "${_origin}${CMAKE_MATCH_2}")
+                endif()
+            endforeach()
+        endforeach()
+        string(REGEX MATCHALL "\\(NEEDED\\)[^\n]*\\[[^]\n]+\\]" _needed "${_output}")
+        foreach(_entry IN LISTS _needed)
+            string(REGEX REPLACE ".*\\[([^]]+)\\]$" "\\1" _dependency "${_entry}")
+            if(_dependency MATCHES "^\\$(ORIGIN|\\{ORIGIN\\})(/.*)$")
+                # A path relative to the file, as libpython3.so names libpython3.12.so.1.0.
+                if(NOT EXISTS "${_origin}${CMAKE_MATCH_2}")
+                    list(APPEND _offenders "${_binary_rel}: ${_dependency}")
+                endif()
+                continue()
+            elseif(NOT _dependency IN_LIST _library_names)
+                if(_dependency IN_LIST PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES)
+                    list(APPEND _system_used "${_dependency}")
+                else()
+                    list(APPEND _system_offenders "${_binary_rel}: ${_dependency}")
+                endif()
+                continue()
+            endif()
+            set(_reached FALSE)
+            foreach(_directory IN LISTS _search)
+                if(EXISTS "${_directory}/${_dependency}")
+                    set(_reached TRUE)
+                    break()
+                endif()
+            endforeach()
+            if(NOT _reached)
+                list(APPEND _offenders "${_binary_rel}: ${_dependency}")
+            endif()
+        endforeach()
+    endforeach()
+    list(LENGTH _binaries _count)
+    if(_count EQUAL 0)
+        _report(FALSE "no ELF file found")
+    elseif(_offenders)
+        list(JOIN _offenders "\n  " _offenders)
+        set(_message "ELF files need libraries of the bundle that their run paths, relative to")
+        _report(FALSE "${_message} them, do not reach:\n  ${_offenders}")
+    else()
+        set(_message "ELF files reach the libraries of the bundle that they need through their")
+        _report(TRUE "the ${_count} ${_message} run paths, relative to them")
+    endif()
+    if(_system_offenders)
+        list(JOIN _system_offenders "\n  " _system_offenders)
+        set(_message "ELF files need libraries that neither the bundle holds nor")
+        _report(FALSE "${_message} PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES names:\n  \
+${_system_offenders}")
+    else()
+        list(REMOVE_DUPLICATES _system_used)
+        list(SORT _system_used)
+        list(JOIN _system_used " " _system_used)
+        _report(TRUE "the libraries that ELF files take from the system: ${_system_used}")
     endif()
 endif()
 
