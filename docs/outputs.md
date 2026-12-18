@@ -121,8 +121,7 @@ MSVC, an older toolset than the one that built the bundle.
 
 ## Consuming a bundle
 
-The Praenora runtime cannot run Python modules or service providers yet; this section describes
-how a consumer uses a bundle. Not yet verified in the runtime.
+This section describes how a consumer uses a bundle; not yet verified in the Praenora runtime.
 
 ### Embedding
 

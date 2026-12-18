@@ -17,14 +17,6 @@ packaging, the checks, the workflow, the drift report and the documentation.
 
 Producing bundles that the Praenora runtime can consume takes priority over every other goal.
 
-## Status
-
-Verified on macOS arm64 with AppleClang 17 and CPython 3.12.16: the build with the default engines,
-all checks of `ctest`, and the archive. The Linux and Windows presets are written but not yet
-verified. The GitHub Actions workflow (`.github/workflows/build.yml`) is written but has not yet
-passed (not yet verified); no release has been published. The Praenora runtime does not consume the
-bundles yet.
-
 ## Setup and commands
 
 Requirements: CMake 3.24+, Ninja, uv 0.11.28, Git, a C and C++ compiler of one toolchain; Rust 1.83+
