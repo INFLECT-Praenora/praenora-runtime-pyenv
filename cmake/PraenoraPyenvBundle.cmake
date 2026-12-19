@@ -370,12 +370,16 @@ foreach(_name IN LISTS _names)
     endif()
 endforeach()
 
-# Bytecode that a process wrote into site-packages after the installation (the installation
-# compiles none): it names the paths of the machine that wrote it.
-file(GLOB_RECURSE _bytecode LIST_DIRECTORIES true "${SITE}/*")
+# Bytecode: the bundle holds none (docs/outputs.md#layout). The installation compiles none, and uv
+# runs with PYTHONDONTWRITEBYTECODE (cmake/PraenoraPyenvTools.cmake), but CPython's macOS archive
+# holds three files of the standard library's bytecode, and a process that runs the staged or the
+# bundle's interpreter without -B, such as uv lock run by hand, writes more. Such bytecode names
+# the paths of the machine that wrote it, and an interpreter reads it instead of the source beside
+# it.
+file(GLOB_RECURSE _bytecode LIST_DIRECTORIES true "${BUNDLE}/python/*")
 list(FILTER _bytecode INCLUDE REGEX "/__pycache__$")
 foreach(_directory IN LISTS _bytecode)
-    if(IS_DIRECTORY "${_directory}")
+    if(IS_DIRECTORY "${_directory}" AND NOT IS_SYMLINK "${_directory}")
         file(REMOVE_RECURSE "${_directory}")
     endif()
 endforeach()
@@ -396,10 +400,13 @@ if(PRAENORA_PYENV_OS STREQUAL "windows")
     endforeach()
 else()
     # Console scripts: uv writes the interpreter's absolute path; the form that
-    # python-build-standalone's own scripts use finds the interpreter beside the script.
+    # python-build-standalone's own scripts use finds the interpreter beside the script. Every
+    # script runs it with -B, so that it writes no bytecode into the bundle: FindPython runs
+    # python3.12-config, which is a Python script on macOS, when a consumer configures its build.
     file(GLOB _scripts LIST_DIRECTORIES false "${BUNDLE}/python/bin/*")
-    set(_relative_exec "'''exec' \"$(dirname -- \"$(realpath -- \"$0\")\")/python3.12\"")
-    string(APPEND _relative_exec " \"$0\" \"$@\"")
+    set(_beside_exec "'''exec' \"$(dirname -- \"$(realpath -- \"$0\")\")/python3.12\"")
+    set(_relative_exec "${_beside_exec} -B \"$0\" \"$@\"")
+    set(_unflagged_exec "${_beside_exec} \"$0\" \"$@\"\n")
     foreach(_script IN LISTS _scripts)
         if(IS_SYMLINK "${_script}")
             continue()
@@ -417,11 +424,16 @@ else()
         if(_first MATCHES "^#!${BUNDLE}/python/bin/python")
             # #!/abs/python3 -> the two-line form
             set(_new "#!/bin/sh\n${_relative_exec}\n' '''\n${_rest}")
-        elseif(_first STREQUAL "#!/bin/sh" AND _rest MATCHES "^'''exec' '${BUNDLE}/python/bin/")
-            string(FIND "${_rest}" "\n" _second_end)
-            math(EXPR _after "${_second_end} + 1")
-            string(SUBSTRING "${_rest}" ${_after} -1 _tail)
-            set(_new "#!/bin/sh\n${_relative_exec}\n${_tail}")
+        elseif(_first STREQUAL "#!/bin/sh")
+            string(FIND "${_rest}" "'''exec' '${BUNDLE}/python/bin/" _absolute)
+            string(FIND "${_rest}" "${_unflagged_exec}" _unflagged)
+            if(_absolute EQUAL 0 OR _unflagged EQUAL 0)
+                # uv's '''exec' '/abs/python3' line, or the line without -B -> the line with -B
+                string(FIND "${_rest}" "\n" _second_end)
+                math(EXPR _after "${_second_end} + 1")
+                string(SUBSTRING "${_rest}" ${_after} -1 _tail)
+                set(_new "#!/bin/sh\n${_relative_exec}\n${_tail}")
+            endif()
         endif()
         if(NOT _new STREQUAL "")
             file(WRITE "${_script}" "${_new}")

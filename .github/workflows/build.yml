@@ -170,6 +170,20 @@ jobs:
           fi
       - name: Archive the bundle
         run: cmake --build --preset ${{ matrix.preset }} --target package
+      # The .sha256 file holds the archive's SHA-256 in the format of sha256sum and ends in LF on
+      # every platform, which shasum -a 256 -c needs (docs/outputs.md#names).
+      - name: Check the archive's checksum file
+        shell: bash
+        env:
+          PACKAGE_DIR: build/${{ matrix.preset }}/package
+        run: |
+          shopt -s nullglob
+          archives=("$PACKAGE_DIR"/*.tar.xz "$PACKAGE_DIR"/*.zip)
+          if [ "${#archives[@]}" -ne 1 ]; then
+            echo "::error::Expected one archive in $PACKAGE_DIR, found ${#archives[@]}"
+            exit 1
+          fi
+          cmake "-DARCHIVE=${archives[0]}" -P tests/check_checksum.cmake
       # The Linux archive in a container of a minimal Debian image without libexpat: ldd finds
       # every library that the bundle's binaries need, and libsbml and tellurium import
       # (docs/building.md#on-a-minimal-linux-system).
@@ -224,6 +238,11 @@ jobs:
               "praenora-runtime-pyenv-$VERSION-"*) ;;
               *) echo "::error::$archive is not of version $VERSION"; exit 1 ;;
             esac
+            # sha256sum -c accepts a CR at the end of the line; shasum -c does not.
+            if grep -q $'\r' "$archive.sha256"; then
+              echo "::error::$archive.sha256 contains a carriage return (CR)"
+              exit 1
+            fi
             sha256sum -c "$archive.sha256"
           done
       - name: Write the release notes

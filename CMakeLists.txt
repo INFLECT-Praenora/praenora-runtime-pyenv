@@ -7,7 +7,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING
     "Minimum macOS version of what the build compiles (macOS only)")
 
 project(praenora_runtime_pyenv
-    VERSION 0.3.0
+    VERSION 0.3.1
     DESCRIPTION "Python environment of the Praenora runtime"
     HOMEPAGE_URL "https://github.com/INFLECT-Praenora/praenora-runtime-pyenv"
     LANGUAGES C CXX)
