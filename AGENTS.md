@@ -60,13 +60,15 @@ cmake/
   PraenoraPyenvPackage.cmake      the bundle step target and CPack
   PraenoraPyenvBundle.cmake       the bundle step (script): checks, licenses, libexpat (Linux),
                                   relocation, manifest, CMake package
-  praenora_pyenv_*.cmake          scripts: copying a tree with its links, BioGears into the bundle
+  praenora_pyenv_*.cmake          scripts: copying a tree with its links, BioGears into the bundle,
+                                  the archive's .sha256 file (run by CPack)
   PraenoraRuntimePyenvConfig.cmake.in, PraenoraRuntimePyenvConfigVersion.cmake.in
 tests/                  config.* (check_submodules, check_engines, check_pins),
                         python/ (python.unittest),
                         check_manifest.cmake, embed/ and run_embed.cmake, run_relocated.cmake,
                         tools/ (tools.drift), check_docs.cmake; minimal/ and run_minimal.cmake
-                        (the Linux archive in a minimal container; a workflow step, not CTest)
+                        (the Linux archive in a minimal container) and check_checksum.cmake
+                        (an archive's .sha256 file): workflow steps, not CTest
 tools/upstream_drift.py the drift report (not part of the build)
 external/               submodules: inflect-sim-core, biogears, pybiogears, xerces-c, eigen
 .github/workflows/

@@ -7,7 +7,8 @@
 #   (docs/outputs.md).
 # - The target package (CPack) builds everything, then archives the bundle as
 #   package/<package name>.tar.xz (.zip on Windows) in the build tree, with a top-level directory
-#   of the same name and a .sha256 file beside it.
+#   of the same name and a .sha256 file beside it, which cmake/praenora_pyenv_checksum.cmake
+#   writes with an LF line ending on every platform.
 
 include_guard(GLOBAL)
 
@@ -79,7 +80,9 @@ endif()
 set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
 set(CPACK_INSTALLED_DIRECTORIES "${CMAKE_INSTALL_PREFIX};.")
 set(CPACK_INSTALL_CMAKE_PROJECTS "")
-set(CPACK_PACKAGE_CHECKSUM SHA256)
+# The .sha256 file comes from this script, not from CPACK_PACKAGE_CHECKSUM, whose file ends in
+# CR LF on Windows.
+set(CPACK_POST_BUILD_SCRIPTS "${PROJECT_SOURCE_DIR}/cmake/praenora_pyenv_checksum.cmake")
 set(CPACK_THREADS 0)
 set(CPACK_SOURCE_GENERATOR "")
 set(CPACK_VERBATIM_VARIABLES ON)

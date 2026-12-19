@@ -109,7 +109,9 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    viva-rust-core with maturin and Rust, pybiogears against BioGears) with the build backends that
    `pyproject.toml` pins, the project's compilers and its macOS deployment target. pybiogears'
    build gets BioGears' CMake package and the same Eigen, Xerces-C and XSD as CMake definitions
-   (`--config-settings-package`).
+   (`--config-settings-package`). Every uv call of the build sets `PYTHONDONTWRITEBYTECODE`: the
+   build backends run in build environments based on the bundle's interpreter, and would write
+   bytecode of its standard library into the bundle.
 6. **The bundle step** (`pyenv_bundle`, `cmake/PraenoraPyenvBundle.cmake`) stops when a
    distribution has another version than `PRAENORA_PYENV_EXPECTED_VERSIONS`, when an excluded
    distribution is installed, or when a distribution ships no license file and is not on
@@ -117,13 +119,23 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    copies `libexpat.so.1` into `<bundle>/python/lib` and appends to the run path of each shared
    object in site-packages that needs it an entry relative to the object (`$ORIGIN/...`) that
    reaches that directory. It makes the bundle relocatable (console scripts find the interpreter
-   beside them; metadata files that name the build machine are removed; software bills of materials
+   beside them and run it with `-B`; metadata files that name the build machine and every `__pycache__` directory of
+   `python/` are removed, including those of CPython's archive; software bills of materials
    of distributions built here name uv's cache as `uv-cache`, with their RECORD entries updated;
    pybiogears finds BioGears relative to itself; on Linux, `python3.12-config`, CPython's shell
    script, gets the quotes that it needs to find its prefix under a path with a space), measures the
    oldest macOS that every binary supports, and writes the manifest and the CMake package.
 
-The target `package` builds everything, then archives the bundle with CPack.
+The target `package` builds everything, then archives the bundle with CPack. CPack runs
+`cmake/praenora_pyenv_checksum.cmake` after it has made the archive; the script writes the
+archive's `.sha256` file with an LF line ending on every platform
+([outputs.md](outputs.md#names)). CPack's own checksum file is not used: it ends in CR LF on
+Windows. `tests/check_checksum.cmake` checks an archive's `.sha256` file; the workflow runs it on
+each archive:
+
+```sh
+cmake -DARCHIVE=build/<preset>/package/<name>.tar.xz -P tests/check_checksum.cmake
+```
 
 ## Checking a bundle
 
@@ -148,7 +160,9 @@ The target `package` builds everything, then archives the bundle with CPack.
   distribution has license files or is on the allow-list, the distributions built from the
   submodules are recorded as `local`, the installed `viva_simulation_core` equals the submodule's,
   `platform.os_min_version` is not newer than `CMAKE_OSX_DEPLOYMENT_TARGET`, no file that a
-  consumer reads names the build tree, the source tree or uv's cache, and BioGears' binaries
+  consumer reads names the build tree, the source tree or uv's cache, the bundle holds no
+  bytecode (no `.pyc` file and no `__pycache__` directory), the Python scripts of `python/bin`
+  run the interpreter with `-B`, and BioGears' binaries
   (pybiogears' extension module and `biogears/lib`) load BioGears and Xerces-C from
   `biogears/lib` and no other library from outside the bundle but the operating system's. On
   Linux, every ELF file of the bundle that needs a library of the bundle reaches it through a run
@@ -157,7 +171,8 @@ The target `package` builds everything, then archives the bundle with CPack.
   and the manifest records Expat with its pinned archive.
 - `bundle.embed`: a program that embeds the bundle's CPython, built with the bundle as its only
   prefix ([outputs.md](outputs.md#embedding)), runs a simulation with `PYTHONPATH` and `PYTHONHOME`
-  set and a `workspace.yaml` in its current directory, and writes no bytecode into the bundle. The CMake package refuses a newer
+  set and a `workspace.yaml` in its current directory, and writes no bytecode into the bundle's
+  interpreter. The CMake package refuses a newer
   version, another operating system or architecture, an older macOS deployment target and an
   engine that the bundle does not hold.
 - `bundle.relocated`: the bundle copied to a path with a space and a non-ASCII character; no binary

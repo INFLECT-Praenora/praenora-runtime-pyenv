@@ -25,6 +25,15 @@ licenses of what it holds.
   licenses/                       license files ([Licenses](#licenses))
 ```
 
+The bundle holds no bytecode: no `.pyc` file and no `__pycache__` directory. Its interpreter
+compiles each module from its source, and consumers run it without writing bytecode
+([Embedding](#embedding), [A separate process](#a-separate-process)), so that the bundle stays as
+the archive holds it. The scripts of `python/bin` run it with `-B`, including
+`python3.12-config`, a Python script on macOS that FindPython runs when a consumer configures its
+build. The bundles of versions 0.1.0 to 0.3.0 hold bytecode of the standard library
+that their build wrote; this is verified for the macOS archive of 0.3.0 and not yet verified for
+the others.
+
 The verified macOS arm64 bundle with the default engines holds 128 distributions and takes 1.1 GB;
 its archive takes 202 MB.
 
@@ -52,7 +61,10 @@ The operating system and architecture names are the Praenora runtime's. The engi
 name: published bundles hold the default engines of their platform, and the manifest and the CMake
 package name them. The archive is `<name>.tar.xz` on Linux and macOS and `<name>.zip` on Windows,
 in `build/<preset>/package/`; it unpacks into `<name>/`, and `<name>.tar.xz.sha256` (or
-`.zip.sha256`) beside it holds its SHA-256 in the format of `sha256sum`.
+`.zip.sha256`) beside it holds its SHA-256 in the format of `sha256sum`: one line,
+`<sha256>  <archive name>`, that ends in LF on every platform, so that `sha256sum -c` and
+`shasum -a 256 -c` accept it. The `.sha256` files of the Windows archives of releases 0.1.0, 0.2.0
+and 0.3.0 end in CR LF, which `shasum -a 256 -c` refuses; remove the CR before checking those.
 
 ## Versions
 
@@ -161,7 +173,7 @@ against a copy of the bundle under a path with a space and a non-ASCII character
 A consumer runs `PraenoraRuntimePyenv_PYTHON_EXECUTABLE` with the variables of
 `PraenoraRuntimePyenv_ENVIRONMENT` (the manifest's `environment`), or with `-I` (isolated mode)
 and `-B`. Console scripts in
-`python/bin` find the interpreter beside them; prefer `python -m <module>`. On Linux, the
+`python/bin` find the interpreter beside them and run it with `-B`; prefer `python -m <module>`. On Linux, the
 interpreter needs no `LD_LIBRARY_PATH`: `python3.12` is linked statically, and every binary of the
 bundle that needs a library of the bundle, such as `libpython3.12.so.1.0` or `libexpat.so.1`,
 finds it through a run path relative to itself, not in the system's library directories.

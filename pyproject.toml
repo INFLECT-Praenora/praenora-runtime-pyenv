@@ -13,7 +13,7 @@
 [project]
 name = "praenora-runtime-pyenv"
 # Equal to project(VERSION) in CMakeLists.txt.
-version = "0.3.0"
+version = "0.3.1"
 requires-python = "==3.12.*"
 dependencies = ["simulation-core"]
 
