@@ -61,7 +61,10 @@ The operating system and architecture names are the Praenora runtime's. The engi
 name: published bundles hold the default engines of their platform, and the manifest and the CMake
 package name them. The archive is `<name>.tar.xz` on Linux and macOS and `<name>.zip` on Windows,
 in `build/<preset>/package/`; it unpacks into `<name>/`, and `<name>.tar.xz.sha256` (or
-`.zip.sha256`) beside it holds its SHA-256 in the format of `sha256sum`.
+`.zip.sha256`) beside it holds its SHA-256 in the format of `sha256sum`: one line,
+`<sha256>  <archive name>`, that ends in LF on every platform, so that `sha256sum -c` and
+`shasum -a 256 -c` accept it. The `.sha256` files of the Windows archives of releases 0.1.0, 0.2.0
+and 0.3.0 end in CR LF, which `shasum -a 256 -c` refuses; remove the CR before checking those.
 
 ## Versions
 

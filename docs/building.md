@@ -126,7 +126,16 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    script, gets the quotes that it needs to find its prefix under a path with a space), measures the
    oldest macOS that every binary supports, and writes the manifest and the CMake package.
 
-The target `package` builds everything, then archives the bundle with CPack.
+The target `package` builds everything, then archives the bundle with CPack. CPack runs
+`cmake/praenora_pyenv_checksum.cmake` after it has made the archive; the script writes the
+archive's `.sha256` file with an LF line ending on every platform
+([outputs.md](outputs.md#names)). CPack's own checksum file is not used: it ends in CR LF on
+Windows. `tests/check_checksum.cmake` checks an archive's `.sha256` file; the workflow runs it on
+each archive:
+
+```sh
+cmake -DARCHIVE=build/<preset>/package/<name>.tar.xz -P tests/check_checksum.cmake
+```
 
 ## Checking a bundle
 

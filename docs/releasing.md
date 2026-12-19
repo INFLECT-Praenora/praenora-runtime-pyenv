@@ -36,12 +36,15 @@ Its jobs:
    checks that the manifest records unmodified sources (`source.modified` and every
    `upstreams.<name>.modified` are `false`). The Linux job then checks its archive on a minimal
    system, a container of `debian:trixie-slim` without libexpat
-   ([building.md](building.md#on-a-minimal-linux-system)). Each job uploads the archive and its
-   `.sha256` file as a workflow artifact named after the preset, kept for 7 days.
+   ([building.md](building.md#on-a-minimal-linux-system)). Each job checks that the archive's
+   `.sha256` file holds the archive's SHA-256 and ends in LF (`tests/check_checksum.cmake`) and
+   uploads the archive and its `.sha256` file as a workflow artifact named after the preset, kept
+   for 7 days.
 3. **Draft release**, with `publish` only: downloads the archives, checks that their names carry
-   the version and that they match their `.sha256` files, writes release notes with the upstreams
-   and engines from the Linux bundle's manifest, and creates the draft release `v<version>` of the
-   built commit, with every archive and `.sha256` file. Publishing the draft creates the tag.
+   the version, that their `.sha256` files contain no CR and that the archives match them
+   (`sha256sum -c`), writes release notes with the upstreams and engines from the Linux bundle's
+   manifest, and creates the draft release `v<version>` of the built commit, with every archive
+   and `.sha256` file. Publishing the draft creates the tag.
 4. **Drift**, on the schedule only: runs `tools/upstream_drift.py`
    ([upstreams.md](upstreams.md#the-drift-report)) and writes its report to the run's summary. The
    job fails when an upstream moved, which notifies the maintainers; it builds nothing.
