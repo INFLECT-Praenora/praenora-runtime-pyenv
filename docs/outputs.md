@@ -25,6 +25,15 @@ licenses of what it holds.
   licenses/                       license files ([Licenses](#licenses))
 ```
 
+The bundle holds no bytecode: no `.pyc` file and no `__pycache__` directory. Its interpreter
+compiles each module from its source, and consumers run it without writing bytecode
+([Embedding](#embedding), [A separate process](#a-separate-process)), so that the bundle stays as
+the archive holds it. The scripts of `python/bin` run it with `-B`, including
+`python3.12-config`, a Python script on macOS that FindPython runs when a consumer configures its
+build. The bundles of versions 0.1.0 to 0.3.0 hold bytecode of the standard library
+that their build wrote; this is verified for the macOS archive of 0.3.0 and not yet verified for
+the others.
+
 The verified macOS arm64 bundle with the default engines holds 128 distributions and takes 1.1 GB;
 its archive takes 202 MB.
 
@@ -161,7 +170,7 @@ against a copy of the bundle under a path with a space and a non-ASCII character
 A consumer runs `PraenoraRuntimePyenv_PYTHON_EXECUTABLE` with the variables of
 `PraenoraRuntimePyenv_ENVIRONMENT` (the manifest's `environment`), or with `-I` (isolated mode)
 and `-B`. Console scripts in
-`python/bin` find the interpreter beside them; prefer `python -m <module>`. On Linux, the
+`python/bin` find the interpreter beside them and run it with `-B`; prefer `python -m <module>`. On Linux, the
 interpreter needs no `LD_LIBRARY_PATH`: `python3.12` is linked statically, and every binary of the
 bundle that needs a library of the bundle, such as `libpython3.12.so.1.0` or `libexpat.so.1`,
 finds it through a run path relative to itself, not in the system's library directories.

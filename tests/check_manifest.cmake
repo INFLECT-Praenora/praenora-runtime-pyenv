@@ -1,7 +1,9 @@
 # Test bundle.manifest: the manifest of the bundle in BUNDLE agrees with the build, lists files
-# that exist, and the bundle holds no excluded distribution and no file that names the build
-# tree, the source tree or uv's cache where a consumer would read it; BioGears' binaries load no
-# library from outside the bundle but the operating system's; on Linux, every ELF file reaches the
+# that exist, and the bundle holds no excluded distribution, no file that names the build tree,
+# the source tree or uv's cache where a consumer would read it, and no bytecode, and its Python
+# scripts run the interpreter with -B; BioGears' binaries
+# load no library from outside the bundle but the operating system's; on Linux, every ELF file
+# reaches the
 # libraries of the bundle that it needs through its own relative run path, and needs no library of
 # the system but those of PRAENORA_PYENV_LINUX_SYSTEM_LIBRARIES, and the bundle holds Expat
 # (docs/building.md#checking-a-bundle).
@@ -252,6 +254,54 @@ else()
     list(JOIN _offenders "\n  " _offenders)
     _report(FALSE
         "${_count} file(s) name the build tree, the source tree or uv's cache:\n  ${_offenders}")
+endif()
+
+# No bytecode: no .pyc file and no __pycache__ directory (docs/outputs.md#layout). An interpreter
+# reads bytecode instead of the source beside it, and digests over the sources leave it out.
+file(GLOB_RECURSE _bytecode LIST_DIRECTORIES true "${BUNDLE}/*")
+list(FILTER _bytecode INCLUDE REGEX "(/__pycache__|\\.pyc)$")
+list(LENGTH _bytecode _count)
+if(_count EQUAL 0)
+    _report(TRUE "the bundle holds no bytecode")
+else()
+    list(SUBLIST _bytecode 0 10 _shown)
+    list(JOIN _shown "\n  " _shown)
+    _report(FALSE "the bundle holds ${_count} bytecode file(s) or __pycache__ directories, such "
+        "as:\n  ${_shown}")
+endif()
+# Every script of python/bin that runs the interpreter runs the one beside it with -B
+# (cmake/PraenoraPyenvBundle.cmake).
+if(NOT OS STREQUAL "windows")
+    set(_expected "'''exec' \"$(dirname -- \"$(realpath -- \"$0\")\")/python3.12\"")
+    string(APPEND _expected " -B \"$0\" \"$@\"")
+    file(GLOB _scripts LIST_DIRECTORIES false "${BUNDLE}/python/bin/*")
+    set(_offenders "")
+    set(_count 0)
+    foreach(_script IN LISTS _scripts)
+        if(IS_SYMLINK "${_script}")
+            continue()
+        endif()
+        file(READ "${_script}" _head LIMIT 512)
+        if(NOT _head MATCHES "^#!([^\n]*)\n([^\n]*)")
+            continue()
+        endif()
+        set(_shebang "${CMAKE_MATCH_1}")
+        set(_second "${CMAKE_MATCH_2}")
+        if(NOT _shebang MATCHES "python" AND NOT _second MATCHES "^'''exec'")
+            continue()  # a script of another language, such as python3.12-config on Linux
+        endif()
+        math(EXPR _count "${_count} + 1")
+        if(NOT _shebang STREQUAL "/bin/sh" OR NOT _second STREQUAL _expected)
+            get_filename_component(_name "${_script}" NAME)
+            list(APPEND _offenders "${_name}")
+        endif()
+    endforeach()
+    if(_offenders)
+        list(JOIN _offenders ", " _offenders)
+        _report(FALSE "scripts of python/bin run the interpreter without -B: ${_offenders}")
+    else()
+        _report(TRUE "the ${_count} Python scripts of python/bin run the interpreter with -B")
+    endif()
 endif()
 
 # BioGears' binaries, which the build links on this machine, load BioGears and Xerces-C from

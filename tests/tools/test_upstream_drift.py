@@ -78,7 +78,8 @@ class DriftTest(unittest.TestCase):
             f'set(PRAENORA_PYENV_INFLECT_SIM_CORE_COMMIT "{self.pin}")\n'
             'set(PRAENORA_PYENV_INFLECT_SIM_CORE_BRANCH "main")\n', encoding="utf-8")
         environment = dict(os.environ, GIT_TERMINAL_PROMPT="0")
-        return subprocess.run([sys.executable, str(TOOL), "--pins", str(pins)],
+        # The bundle's interpreter, in isolated mode and without writing bytecode into the bundle.
+        return subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--pins", str(pins)],
                               capture_output=True, text=True, env=environment)
 
     def test_no_drift_when_heads_match_pins(self):

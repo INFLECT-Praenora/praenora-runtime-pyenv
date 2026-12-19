@@ -92,13 +92,14 @@ foreach(_step IN ITEMS configure build run)
     endif()
 endforeach()
 
-# The embedded interpreter wrote no bytecode into the bundle.
-string(JSON _site GET "${_manifest}" python site_packages)
-file(GLOB_RECURSE _bytecode LIST_DIRECTORIES false "${BUNDLE}/${_site}/*.pyc")
+# The embedded interpreter wrote no bytecode into the bundle, which holds none
+# (docs/outputs.md#layout).
+string(JSON _home GET "${_manifest}" python home)
+file(GLOB_RECURSE _bytecode LIST_DIRECTORIES false "${BUNDLE}/${_home}/*.pyc")
 list(LENGTH _bytecode _count)
 if(_count GREATER 0)
     list(GET _bytecode 0 _first)
-    message(FATAL_ERROR "FAILED: ${_count} bytecode files in the bundle's site-packages, such as "
+    message(FATAL_ERROR "FAILED: ${_count} bytecode files in the bundle's interpreter, such as "
         "${_first}")
 endif()
-message(STATUS "ok: no bytecode in the bundle's site-packages")
+message(STATUS "ok: no bytecode in the bundle's interpreter")

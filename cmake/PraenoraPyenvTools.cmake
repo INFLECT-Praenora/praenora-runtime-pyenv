@@ -53,10 +53,13 @@ if(PRAENORA_PYENV_OFFLINE)
 endif()
 # uv never downloads an interpreter (the bundle's comes from the pinned archive) and keeps its cache
 # in PRAENORA_PYENV_UV_CACHE_DIR. It reads pyproject.toml's [tool.uv] table, which UV_NO_CONFIG
-# would ignore.
+# would ignore. The build backends that uv runs for the git and path sources run in build
+# environments based on the interpreter it is given, the staged or the bundle's; without
+# PYTHONDONTWRITEBYTECODE, they write bytecode of the standard library into that interpreter.
 set(PRAENORA_PYENV_UV_COMMAND "${CMAKE_COMMAND}" -E env
     "UV_CACHE_DIR=${PRAENORA_PYENV_UV_CACHE_DIR}"
     UV_PYTHON_DOWNLOADS=never
+    PYTHONDONTWRITEBYTECODE=1
     "${PRAENORA_PYENV_UV_EXECUTABLE}")
 
 function(praenora_pyenv_uv)
