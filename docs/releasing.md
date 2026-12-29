@@ -42,9 +42,9 @@ Its jobs:
    for 7 days.
 3. **Draft release**, with `publish` only: downloads the archives, checks that their names carry
    the version, that their `.sha256` files contain no CR and that the archives match them
-   (`sha256sum -c`), writes release notes with the upstreams and engines from the Linux bundle's
-   manifest, and creates the draft release `v<version>` of the built commit, with every archive
-   and `.sha256` file. Publishing the draft creates the tag.
+   (`sha256sum -c`), writes release notes with the upstreams, the engines and the version of
+   `tensorstore` from the Linux bundle's manifest, and creates the draft release `v<version>` of
+   the built commit, with every archive and `.sha256` file. Publishing the draft creates the tag.
 4. **Drift**, on the schedule only: runs `tools/upstream_drift.py`
    ([upstreams.md](upstreams.md#the-drift-report)) and writes its report to the run's summary. The
    job fails when an upstream moved, which notifies the maintainers; it builds nothing.

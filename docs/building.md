@@ -120,12 +120,13 @@ with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears mo
    copies `libexpat.so.1` into `<bundle>/python/lib` and appends to the run path of each shared
    object in site-packages that needs it an entry relative to the object (`$ORIGIN/...`) that
    reaches that directory. It makes the bundle relocatable (console scripts find the interpreter
-   beside them and run it with `-B`; metadata files that name the build machine and every `__pycache__` directory of
-   `python/` are removed, including those of CPython's archive; software bills of materials
-   of distributions built here name uv's cache as `uv-cache`, with their RECORD entries updated;
-   pybiogears finds BioGears relative to itself; on Linux, `python3.12-config`, CPython's shell
-   script, gets the quotes that it needs to find its prefix under a path with a space), measures the
-   oldest macOS that every binary supports, and writes the manifest and the CMake package.
+   beside them and run it with `-B`; metadata files that name the build machine and every
+   `__pycache__` directory of `python/` are removed, including those of CPython's archive; software
+   bills of materials of distributions built here name uv's cache as `uv-cache`, with their RECORD
+   entries updated; pybiogears finds BioGears relative to itself; on Linux, `python3.12-config`,
+   CPython's shell script, gets the quotes that it needs to find its prefix under a path with a
+   space), measures the oldest macOS that every binary supports, and writes the manifest and the
+   CMake package.
 
 The target `package` builds everything, then archives the bundle with CPack. CPack runs
 `cmake/praenora_pyenv_checksum.cmake` after it has made the archive; the script writes the

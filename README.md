@@ -5,13 +5,13 @@ Builds the managed Python environment of the
 that holds the simulation capability of
 [inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) and its simulation engines,
 and `tensorstore`, for zarr v3 arrays that Python and C++ modules share. It is for runtime services
-and modules that use Python packages. The build produces a bundle: one
-directory, and optionally one archive, with the interpreter (embeddable, with libpython and its
-headers), the installed distributions, what the engines need at run time, the license files, a
-manifest and a CMake package that state the bundle's version, platform, Python ABI, compiler and
-engines. Its upstreams are pinned by submodule commits and a committed `uv.lock`, and checks stop a
-build when they change ([docs/upstreams.md](docs/upstreams.md)). GitHub Actions builds the bundles
-for Linux x86-64, macOS arm64 and Windows x86-64, and releases of this repository publish them
+and modules that use Python packages. The build produces a bundle: one directory, and optionally one
+archive, with the interpreter (embeddable, with libpython and its headers), the installed
+distributions, what the engines need at run time, the license files, a manifest and a CMake package
+that state the bundle's version, platform, Python ABI, compiler and engines. Its upstreams are
+pinned by submodule commits and a committed `uv.lock`, and checks stop a build when they change
+([docs/upstreams.md](docs/upstreams.md)). GitHub Actions builds the bundles for Linux x86-64, macOS
+arm64 and Windows x86-64, and releases of this repository publish them
 ([docs/releasing.md](docs/releasing.md)).
 
 | Component | Upstream | Pinned | Bundle directory |

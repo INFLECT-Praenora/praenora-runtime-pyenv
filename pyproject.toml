@@ -4,8 +4,8 @@
 # - simulation-core is inflect-sim-core, from its submodule. Each engine is an extra that names
 #   inflect-sim-core's extra of the same name; PRAENORA_PYENV_ENGINES selects the extras that a
 #   build installs (docs/building.md#options).
-# - tensorstore is in every bundle, at the version of praenora-runtime-deps' TensorStore: a change of
-#   the version here needs the same change there (docs/upstreams.md#tensorstore).
+# - tensorstore is in every bundle, at the version of praenora-runtime-deps' TensorStore: a change
+#   of the version here needs the same change there (docs/upstreams.md#tensorstore).
 # - override-dependencies removes distributions that inflect-sim-core and viva-biogears require for
 #   the workbench and reports, which the bundle does not hold, and repeats inflect-sim-core's own
 #   override-dependencies (docs/upstreams.md).
