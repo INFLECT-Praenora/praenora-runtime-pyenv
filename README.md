@@ -4,13 +4,14 @@ Builds the managed Python environment of the
 [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime): a relocatable CPython 3.12
 that holds the simulation capability of
 [inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core) and its simulation engines,
-for runtime services and modules that use Python packages. The build produces a bundle: one
-directory, and optionally one archive, with the interpreter (embeddable, with libpython and its
-headers), the installed distributions, what the engines need at run time, the license files, a
-manifest and a CMake package that state the bundle's version, platform, Python ABI, compiler and
-engines. Its upstreams are pinned by submodule commits and a committed `uv.lock`, and checks stop a
-build when they change ([docs/upstreams.md](docs/upstreams.md)). GitHub Actions builds the bundles
-for Linux x86-64, macOS arm64 and Windows x86-64, and releases of this repository publish them
+and `tensorstore`, for zarr v3 arrays that Python and C++ modules share. It is for runtime services
+and modules that use Python packages. The build produces a bundle: one directory, and optionally one
+archive, with the interpreter (embeddable, with libpython and its headers), the installed
+distributions, what the engines need at run time, the license files, a manifest and a CMake package
+that state the bundle's version, platform, Python ABI, compiler and engines. Its upstreams are
+pinned by submodule commits and a committed `uv.lock`, and checks stop a build when they change
+([docs/upstreams.md](docs/upstreams.md)). GitHub Actions builds the bundles for Linux x86-64, macOS
+arm64 and Windows x86-64, and releases of this repository publish them
 ([docs/releasing.md](docs/releasing.md)).
 
 | Component | Upstream | Pinned | Bundle directory |
@@ -23,6 +24,7 @@ for Linux x86-64, macOS arm64 and Windows x86-64, and releases of this repositor
 | Xerces-C 3.3.0 | [apache/xerces-c](https://github.com/apache/xerces-c) | `v3.3.0` | `biogears/lib` |
 | Expat 2.11.0 (Linux) | [libexpat/libexpat](https://github.com/libexpat/libexpat) | `R_2_11_0` (archive SHA-256) | `python/lib` |
 | Eigen 3.4.0 | [libeigen/eigen](https://gitlab.com/libeigen/eigen) | `3.4.0` | compiled into BioGears |
+| tensorstore 0.1.87 | [google/tensorstore](https://github.com/google/tensorstore) (wheel from PyPI) | `uv.lock` | `python/` (site-packages) |
 
 ## Quick start
 

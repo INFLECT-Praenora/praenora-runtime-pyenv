@@ -1,10 +1,10 @@
 # Outputs
 
 A build produces a bundle: a directory that holds a relocatable CPython 3.12 with the simulation
-capability of inflect-sim-core and its engines installed, what the engines need at run time, the
-license files, a manifest and a CMake package. The `package` target archives it, and releases of
-this repository publish the archives ([releasing.md](releasing.md)). This document describes the
-bundle, its name and version, how the
+capability of inflect-sim-core and its engines installed, the Python package `tensorstore`, what the
+engines need at run time, the license files, a manifest and a CMake package. The `package` target
+archives it, and releases of this repository publish the archives ([releasing.md](releasing.md)).
+This document describes the bundle, its name and version, how the
 [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime) can consume it, and the
 licenses of what it holds.
 
@@ -34,8 +34,9 @@ build. The bundles of versions 0.1.0 to 0.3.0 hold bytecode of the standard libr
 that their build wrote; this is verified for the macOS archive of 0.3.0 and not yet verified for
 the others.
 
-The verified macOS arm64 bundle with the default engines holds 128 distributions and takes 1.1 GB;
-its archive takes 202 MB.
+The Linux x86-64 bundle with the default engines holds 130 distributions. The macOS arm64 bundle of
+version 0.2.0 with the default engines held 128 distributions and took 1.1 GB; its archive took
+202 MB.
 
 ## Names
 
@@ -83,7 +84,7 @@ which the manifest records. It is `project(VERSION)` in `CMakeLists.txt`, repeat
 A published release is never replaced, so a bundle that must be built again gets a new version.
 The CMake package accepts a requested version when the bundle's version is at least that version
 and, while the major version is 0, has the same minor version. A consumer requests `MAJOR.MINOR`,
-for example `find_package(PraenoraRuntimePyenv 0.1)`.
+for example `find_package(PraenoraRuntimePyenv 0.4)`.
 
 ## Manifest
 
@@ -113,7 +114,7 @@ value that could not be determined is `null`. Object members are in alphabetical
 `lib/cmake/PraenoraRuntimePyenv` holds a package that defines variables and no targets. It is found
 with the bundle directory on `CMAKE_PREFIX_PATH`, or with `PraenoraRuntimePyenv_DIR` set to that
 directory. Its engines are components:
-`find_package(PraenoraRuntimePyenv 0.1 CONFIG REQUIRED COMPONENTS biogears tellurium)` stops when
+`find_package(PraenoraRuntimePyenv 0.4 CONFIG REQUIRED COMPONENTS biogears tellurium)` stops when
 the bundle lacks one of them.
 
 `PraenoraRuntimePyenvConfigVersion.cmake` checks the request ([Versions](#versions)) and refuses the
@@ -141,7 +142,7 @@ A program that embeds the interpreter finds the package, then CPython's developm
 bundle, and links libpython:
 
 ```cmake
-find_package(PraenoraRuntimePyenv 0.1 CONFIG REQUIRED COMPONENTS tellurium)
+find_package(PraenoraRuntimePyenv 0.4 CONFIG REQUIRED COMPONENTS tellurium)
 set(Python3_ROOT_DIR "${PraenoraRuntimePyenv_PYTHON_HOME}")
 set(Python3_FIND_STRATEGY LOCATION)
 set(Python3_FIND_REGISTRY NEVER)
@@ -172,11 +173,11 @@ against a copy of the bundle under a path with a space and a non-ASCII character
 
 A consumer runs `PraenoraRuntimePyenv_PYTHON_EXECUTABLE` with the variables of
 `PraenoraRuntimePyenv_ENVIRONMENT` (the manifest's `environment`), or with `-I` (isolated mode)
-and `-B`. Console scripts in
-`python/bin` find the interpreter beside them and run it with `-B`; prefer `python -m <module>`. On Linux, the
-interpreter needs no `LD_LIBRARY_PATH`: `python3.12` is linked statically, and every binary of the
-bundle that needs a library of the bundle, such as `libpython3.12.so.1.0` or `libexpat.so.1`,
-finds it through a run path relative to itself, not in the system's library directories.
+and `-B`. Console scripts in `python/bin` find the interpreter beside them and run it with `-B`;
+prefer `python -m <module>`. On Linux, the interpreter needs no `LD_LIBRARY_PATH`: `python3.12` is
+linked statically, and every binary of the bundle that needs a library of the bundle, such as
+`libpython3.12.so.1.0` or `libexpat.so.1`, finds it through a run path relative to itself, not in
+the system's library directories.
 `bundle.manifest` checks the run paths, and `python.unittest` runs roadrunner without
 `LD_LIBRARY_PATH` ([building.md](building.md#checking-a-bundle)).
 
@@ -208,6 +209,44 @@ and which minimal systems such as `debian:trixie-slim` lack. The bundle holds it
 ([upstreams.md](upstreams.md#expat)), which those extension modules find through their run paths.
 The Linux bundles of versions 0.1.0 and 0.2.0 do not hold it; on a system without libexpat, their
 `import tellurium` fails.
+
+### Zarr stores shared with C++ modules
+
+Python modules can read and write zarr v3 stores with `tensorstore` or with `zarr`. C++ modules of
+the Praenora runtime can do so with the TensorStore that the bundles of
+[praenora-runtime-deps](https://github.com/INFLECT-Praenora/praenora-runtime-deps) hold from version
+0.3.0, which was not released when version 0.4.0 of this repository was prepared; the runtime does
+not use it yet. It has the same version as the Python package
+([upstreams.md](upstreams.md#tensorstore)) and the same zarr v3 codecs, but fewer drivers and
+key-value stores. A store that C++ modules read or write must stay within these:
+
+| Part | What a shared store may use |
+|---|---|
+| Format | zarr v3 (`zarr3` driver) |
+| Storage | a directory on a local file system (`file` key-value store) |
+| Codecs | `blosc`, `bytes`, `crc32c`, `gzip`, `sharding_indexed`, `transpose`, `zstd` |
+| Data types | `bool`, `int8` to `int64`, `uint8` to `uint64`, `float16`, `float32`, `float64`, `complex64`, `complex128` |
+
+`python.unittest` checks each codec with float64 arrays, in both directions. The other statements of
+this section were checked by hand with TensorStore 0.1.87 and zarr 3.3.0 on Linux x86-64; other
+platforms are not yet verified:
+
+- **Defaults of zarr.** For the data types of the table, `zarr` writes `bytes` and `zstd` by
+  default, which TensorStore reads.
+- **`snappy` in `blosc`.** TensorStore compresses `blosc` chunks with `blosclz`, `lz4`, `lz4hc`,
+  `snappy`, `zlib` or `zstd`. `zarr` reads all of them but `snappy`, which numcodecs' blosc does not
+  hold: do not use it in a store that `zarr` reads.
+- **Other data types that `zarr` writes.** TensorStore refuses `string`, `variable_length_bytes`,
+  `null_terminated_bytes`, `fixed_length_utf32`, `numpy.datetime64` and `numpy.timedelta64`. It
+  opens a `struct` array only one field at a time, with `field` in the spec. It opens a `raw_bytes`
+  array (numpy's `V<n>`) without an error, but in Python the array that it reads holds no data.
+- **Other data types that TensorStore writes.** `zarr` refuses `bfloat16`, `int2`, `int4` and the
+  types `float4_*` and `float8_*`. Do not create an array with one of zarr v3's raw data types
+  (`r8`, `r16` and so on): a defect of TensorStore ends the process, without a Python exception.
+- **viva-emitters.** The xarray emitter of viva-emitters 0.4.8 by default gives each output variable
+  of a zarr v3 store the filter `numcodecs.delta`, which TensorStore refuses. For a store that C++
+  modules read, set `filters_v3` and `compressors_v3` in the `codecs` of each variable to codecs of
+  the table (not yet verified).
 
 ### Notes for consumers
 
@@ -269,6 +308,7 @@ file (`source.licenses`, `python.licenses`, `upstreams.<name>.licenses`,
 | libroadrunner (tellurium) | Apache License 2.0; its `NOTICE.txt` names the NLEQ1 and NLEQ2 solvers of the Zuse Institute Berlin |
 | antimony (wheel) | BSD 3-Clause (libAntimony's LICENSE.txt; the wheel's metadata says MIT; on the allow-list) |
 | phrasedml (wheel, Linux and Windows) | BSD 3-Clause (phrasedml's LICENSE.txt at tag 1.3.0; the wheel's metadata says MIT; on the allow-list) |
+| tensorstore (wheel) | Apache License 2.0; parts under the MIT and BSD 3-Clause terms that its `LICENSE` holds; its extension module also contains other libraries, such as Abseil, c-blosc, zstd, gRPC and BoringSSL, whose license texts the wheel does not ship and the bundle does not add |
 | Other distributions | As their files in `licenses/python-packages/` state |
 
 The table summarizes what the files say; no license review has been made. Points that publishing
@@ -280,5 +320,8 @@ bundles depends on:
   open.
 - **CodeSynthesis XSD**: BioGears compiles XSD-generated code and the `libxsd` headers; their GPL
   2.0 terms carry an exception for FLOSS software such as BioGears.
+- **tensorstore**: its extension module contains other libraries, such as Abseil, c-blosc, zstd,
+  gRPC and BoringSSL, whose license texts neither the wheel nor the bundle holds. Whether a bundle
+  must add them before it is published is open.
 - **The other distributions** are installed from PyPI and git under the licenses their metadata
   states; the manifest records each.

@@ -17,6 +17,7 @@ changes in a way that affects the bundle, and what is known about it. How to upd
 | [Eigen](https://gitlab.com/libeigen/eigen) | tag `3.4.0` | submodule `external/eigen` |
 | CPython 3.12.16 | python-build-standalone release `20261123` | archive URL and SHA-256 per platform |
 | Python distributions | exact versions, with hashes; git sources by commit | `uv.lock`, from `pyproject.toml` |
+| [tensorstore](https://github.com/google/tensorstore) | 0.1.87, the version of TensorStore in praenora-runtime-deps ([TensorStore](#tensorstore)) | `==` in `pyproject.toml`; wheels from PyPI, with hashes in `uv.lock` |
 | Build backends | hatchling, maturin, pybind11, scikit-build-core, setuptools, wheel, and packaging, pathspec, pluggy, trove-classifiers, which they require | `build-constraint-dependencies` in `pyproject.toml` |
 | uv | 0.11.28 | `required-version` in `pyproject.toml`, checked at configuration |
 
@@ -47,6 +48,7 @@ Each guard stops the configuration, the build or a test, with a message that nam
 | inflect-sim-core adds, removes or renames an engine | `python.unittest` compares `known_engines()` with the engine table. |
 | The entry points change | `python.unittest` checks `simulate`, `SimulationRequest`, `SimulationResult`, `VerificationReport`, `catalog`, `call`, `connect`, `run`. |
 | An engine stops working, or returns non-finite values | `python.unittest` runs a model with each enabled engine. |
+| tensorstore is missing, or tensorstore and zarr no longer read each other's stores or one that C++ TensorStore wrote | `python.unittest` (`tests/python/test_tensorstore.py`). |
 | Upstream branches move before a pin does | [The drift report](#the-drift-report). |
 
 ## inflect-sim-core
@@ -138,6 +140,31 @@ resolves all their symbols against Expat 2.11.0 when it imports them. The manife
 archive and its SHA-256 (`upstreams.expat`). The macOS and Windows bundles do not hold Expat. Expat
 is not a submodule and the drift report does not follow it; a new release is taken by hand
 ([building.md](building.md#updating-an-upstream)).
+
+## TensorStore
+
+Every bundle holds the Python package `tensorstore`, whatever its engines. The bundles of
+[praenora-runtime-deps](https://github.com/INFLECT-Praenora/praenora-runtime-deps) hold TensorStore
+for C++ from version 0.3.0 (on its branch `develop`; not released when version 0.4.0 of this
+repository was prepared), so Python and C++ modules can read and write the same zarr v3 stores with
+the same library ([outputs.md](outputs.md#zarr-stores-shared-with-c-modules)).
+
+- **Equal versions.** The version of `tensorstore` is the version of TensorStore in
+  praenora-runtime-deps, so that both sides get the same behavior from the same release. This is a
+  policy, not a requirement of linking: the wheel holds its own copy of the C++ library, and the two
+  sides share only the store on disk. No check of this repository compares the two versions; a
+  change in one repository needs the matching change in the other.
+- **What a consumer can compare.** `components.tensorstore.version` in `praenora-runtime-deps.json`,
+  and the `version` of the `tensorstore` entry of `distributions` in `praenora-runtime-pyenv.json`.
+- **The C++ store of the checks.** `tests/cpp_store/store` holds three small arrays that use every
+  codec of praenora-runtime-deps' TensorStore. `tests/cpp_store/write_store.cpp` wrote them with
+  TensorStore 0.1.87, built on Linux x86-64 from the sources and with the options of
+  praenora-runtime-deps' commit `dab238d`, not with a released bundle. git keeps their bytes as
+  they are (`.gitattributes`).
+- **ml-dtypes**, which tensorstore requires, is the only other distribution that it adds.
+
+The drift report does not follow tensorstore; a new version is taken by hand, together with
+praenora-runtime-deps ([building.md](building.md#updating-an-upstream)).
 
 ## The drift report
 
