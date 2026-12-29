@@ -768,6 +768,20 @@ wheels = [
 ]
 
 [[package]]
+name = "ml-dtypes"
+version = "0.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bc/2d/4ce5532f433dfae6dc96ed4abd7a0e18106a63666bce8eb878d9ffdc0610/ml_dtypes-0.7.0.tar.gz", hash = "sha256:67fd890fb09d1e068cfe1b4dc8e204430ae7632102b4a4f854b093b6f02b3950", size = 4353024, upload-time = "2026-11-16T16:21:26.657Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6c/e4/5c1579cfac55dab603df1870be84fc270df32c1e81b96314976bf5814b26/ml_dtypes-0.7.0-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:3cfe29fc79a00f4555c5319a32c549c10ec075ec888974ab4c0a59598e1f0f48", size = 738779, upload-time = "2026-11-16T16:20:39.543Z" },
+    { url = "https://files.pythonhosted.org/packages/98/cc/d6949ae90ff708e8b9f1889f4e6bdb74c31b2603fa29936a97b52dd784fa/ml_dtypes-0.7.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:3c4e47f553a04d33886160a9600e2313e5bee8c1c3da997baa23c8fecbfab189", size = 463670, upload-time = "2026-11-16T16:20:42.875Z" },
+    { url = "https://files.pythonhosted.org/packages/60/21/3ca0cb91c528d6250d356e62645d868dc3276cb701cc194a2ae40ca99a83/ml_dtypes-0.7.0-cp312-cp312-win_amd64.whl", hash = "sha256:0b1d09c91aaa6f38052521d5377cecb1523f50d4aee7783183a955a6544b8ad6", size = 463335, upload-time = "2026-11-16T16:20:44.317Z" },
+]
+
+[[package]]
 name = "mpmath"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1143,10 +1157,11 @@ wheels = [
 
 [[package]]
 name = "praenora-runtime-pyenv"
-version = "0.3.1"
+version = "0.4.0"
 source = { virtual = "." }
 dependencies = [
     { name = "simulation-core" },
+    { name = "tensorstore" },
 ]
 
 [package.optional-dependencies]
@@ -1181,6 +1196,7 @@ requires-dist = [
     { name = "simulation-core", extras = ["rust"], marker = "extra == 'rust'", directory = "external/inflect-sim-core" },
     { name = "simulation-core", extras = ["surrogate"], marker = "extra == 'surrogate'", directory = "external/inflect-sim-core" },
     { name = "simulation-core", extras = ["tellurium"], marker = "extra == 'tellurium'", directory = "external/inflect-sim-core" },
+    { name = "tensorstore", specifier = "==0.1.87" },
     { name = "viva-superpowers", marker = "sys_platform != 'win32' and extra == 'biogears'", git = "https://github.com/vivarium-collective/viva-superpowers.git?rev=18caf52de58197094acb6a031da13cd4b30cf698" },
 ]
 provides-extras = ["tellurium", "copasi", "biogears", "surrogate", "rust", "impulse"]
@@ -1742,6 +1758,21 @@ dependencies = [
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8e/db/07839752e43e3c9aceb40ff5b4b3d94d5a88e14964e3524dfea511c97263/tellurium-2.2.13.1-py3-none-any.whl", hash = "sha256:6c33339b94efb3046f8685474b2cb3106f774136d3f4854da07d9b57596eb298", size = 128415, upload-time = "2026-08-26T20:01:36.262Z" },
+]
+
+[[package]]
+name = "tensorstore"
+version = "0.1.87"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ml-dtypes" },
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/29/df/0259ce51258d1175d68f505116bb00a40d6406c5647c02925400c90e45db/tensorstore-0.1.87.tar.gz", hash = "sha256:c8c67567de76e0980cac70455661296fe8212f1f48b2d9f1d311e118a13e2ed9", size = 7635730, upload-time = "2026-11-26T00:43:26.02Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/51/73/c2eff901e6b911edbed5b9455281c85f51f1162a0b3c9fc56ad6de628b20/tensorstore-0.1.87-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:e480b89245c82cd8521945249db42c3fc53cd90cef4ed74b1aa480fca9545c74", size = 15235584, upload-time = "2026-11-26T00:42:21.785Z" },
+    { url = "https://files.pythonhosted.org/packages/51/26/ec6eb90ac2a6b69ca49931ad7b333833552ef6d23b6ffece625848f4689b/tensorstore-0.1.87-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:b1587119951a70f3bbe8fb000409dfebafd6aa22a737bcab7ea445191241d22b", size = 21894786, upload-time = "2026-11-26T00:42:26.183Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/60/8f11060b884ffce58020d4ae2f46cf8073675f0f6ecfb2fe8ca14b578e7a/tensorstore-0.1.87-cp312-cp312-win_amd64.whl", hash = "sha256:9f1b39a9bc068d8e55e9ef16245b1f1a1aef9cde31a6af40e4d94fb2983faf8f", size = 14420425, upload-time = "2026-11-26T00:42:28.649Z" },
 ]
 
 [[package]]

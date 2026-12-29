@@ -9,8 +9,8 @@ This repository builds the managed Python environment of the
 [Praenora runtime](https://github.com/INFLECT-Praenora/praenora-runtime) and packages it as a
 bundle that the runtime's build can consume: a relocatable, embeddable CPython 3.12 with the
 simulation capability of [inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core)
-and its engines (tellurium, copasi, biogears, rust by default), for runtime services and modules
-that use Python packages. It is developed and released like
+and its engines (tellurium, copasi, biogears, rust by default), and with `tensorstore`, for runtime
+services and modules that use Python packages. It is developed and released like
 [praenora-runtime-deps](https://github.com/INFLECT-Praenora/praenora-runtime-deps). The upstream
 sources are git submodules and a committed `uv.lock`; this repository holds only the build, the
 packaging, the checks, the workflow, the drift report and the documentation.
@@ -66,7 +66,9 @@ cmake/
 tests/                  config.* (check_submodules, check_engines, check_pins),
                         python/ (python.unittest),
                         check_manifest.cmake, embed/ and run_embed.cmake, run_relocated.cmake,
-                        tools/ (tools.drift), check_docs.cmake; minimal/ and run_minimal.cmake
+                        tools/ (tools.drift), check_docs.cmake; cpp_store/ (a zarr v3 store that C++
+                        TensorStore wrote, read by python.unittest, and the program that wrote it,
+                        which no build compiles); minimal/ and run_minimal.cmake
                         (the Linux archive in a minimal container) and check_checksum.cmake
                         (an archive's .sha256 file): workflow steps, not CTest
 tools/upstream_drift.py the drift report (not part of the build)
@@ -105,6 +107,11 @@ docs/                   building.md, outputs.md, upstreams.md, releasing.md
   ([docs/building.md](docs/building.md#updating-an-upstream)). Review every change of `uv.lock`.
 - **Engines.** An engine is added or removed in `cmake/PraenoraPyenvEngines.cmake`,
   `pyproject.toml`, `tests/python` and [docs/upstreams.md](docs/upstreams.md#engines) together.
+- **TensorStore's version.** Keep the version of `tensorstore` equal to the version of TensorStore
+  in [praenora-runtime-deps](https://github.com/INFLECT-Praenora/praenora-runtime-deps), so that the
+  C++ and Python modules of the Praenora runtime get the same behavior: a change of the version in
+  one repository needs the matching change in the other
+  ([docs/upstreams.md](docs/upstreams.md#tensorstore)).
 - **Licenses.** This repository's files are under the MIT license (`LICENSE`). What a bundle holds
   keeps its upstream licenses; a distribution without license files enters
   `PRAENORA_PYENV_LICENSE_ALLOWLIST` only after its license is checked

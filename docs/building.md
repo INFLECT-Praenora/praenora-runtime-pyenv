@@ -66,7 +66,8 @@ On Windows, run the presets from a Visual Studio 2022 developer command prompt f
 
 Measured on a 10-core Apple silicon machine with the default engines, from an empty build tree and
 with uv's cache already filled: configuration 6 s, build 4 min 14 s (BioGears most of it), `ctest`
-3 min 20 s, archive 79 s. The bundle takes 1.1 GB, its archive 202 MB.
+3 min 20 s, archive 79 s. The bundle takes 1.1 GB, its archive 202 MB. These are values of version
+0.2.0.
 
 ## Options
 
@@ -155,7 +156,9 @@ cmake -DARCHIVE=build/<preset>/package/<name>.tar.xz -P tests/check_checksum.cma
   engine runs a model: tellurium and COPASI a rate-rule model and COPASI a reaction model against
   their exact solutions, BioGears the
   `sepsis_engine` composite with finite vitals, viva-rust-core a composite of the tests' own,
-  viva-impulse the events of the `sepsis_hybrid` composite.
+  viva-impulse the events of the `sepsis_hybrid` composite. tensorstore and zarr read each other's
+  zarr v3 arrays with each codec that C++ modules can use, and both read the store that C++
+  TensorStore wrote ([upstreams.md](upstreams.md#tensorstore)).
 - `bundle.manifest`: the manifest agrees with the build, every file it lists exists, every
   distribution has license files or is on the allow-list, the distributions built from the
   submodules are recorded as `local`, the installed `viva_simulation_core` equals the submodule's,
@@ -242,6 +245,26 @@ versions and the bundle's version change together. For a new inflect-sim-core co
 Expat is not a submodule. To update it, set `PRAENORA_PYENV_EXPAT_VERSION`, `_REF`, `_COMMIT`
 (the commit of the release tag), `_URL` and `_SHA256` to those of another release of
 [libexpat](https://github.com/libexpat/libexpat/releases), and raise the bundle's version.
+
+tensorstore moves together with TensorStore in
+[praenora-runtime-deps](https://github.com/INFLECT-Praenora/praenora-runtime-deps)
+([upstreams.md](upstreams.md#tensorstore)). Set the same version in `pyproject.toml` and in
+`PRAENORA_PYENV_EXPECTED_VERSIONS`, re-lock as in step 3, compare the codecs of
+[outputs.md](outputs.md#zarr-stores-shared-with-c-modules) and `tests/python/test_tensorstore.py`
+with those of praenora-runtime-deps, check the statements about data types there again, update the
+version in the tables of [README.md](../README.md) and [upstreams.md](upstreams.md#pins), and raise
+the bundle's version. The store in `tests/cpp_store/store` can stay: that a new version still reads
+it is part of the check. To write it again, for example with another codec, use a bundle of
+praenora-runtime-deps (`<deps>`), replace `tests/cpp_store/store` with the new directory, and update
+the commit and version that `tests/cpp_store/CMakeLists.txt` and
+[upstreams.md](upstreams.md#tensorstore) state:
+
+```sh
+cmake -S tests/cpp_store -B build/cpp_store -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      "-DCMAKE_PREFIX_PATH=<deps>/tensorstore;<deps>/json-schema-validator"
+cmake --build build/cpp_store
+build/cpp_store/write_store <new directory>
+```
 
 Never commit changes inside a submodule's working tree: the manifest records an upstream whose
 working tree differs from its commit as `modified`, and the workflow refuses it.

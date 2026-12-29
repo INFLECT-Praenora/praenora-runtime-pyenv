@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# The bytes of a zarr store, some of which look like text.
+/tests/cpp_store/store/** -text

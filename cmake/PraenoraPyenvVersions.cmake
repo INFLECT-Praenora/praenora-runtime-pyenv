@@ -154,9 +154,10 @@ set(PRAENORA_PYENV_OVERRIDES_NOT_REPEATED viva-superpowers viva-basic-processes)
 # pyproject.toml removes (docs/upstreams.md#excluded-distributions).
 set(PRAENORA_PYENV_EXCLUDED_DISTRIBUTIONS vivarium-workbench bigraph-viz)
 
-# The versions of the distributions that carry the simulation capability and its engines, as the
-# lock installs them. A re-lock that changes one changes this list in the same change; the bundle
-# step stops when an installed version differs.
+# The versions of the distributions that carry the simulation capability and its engines, and of
+# tensorstore, as the lock installs them. A re-lock that changes one changes this list in the same
+# change; the bundle step stops when an installed version differs. tensorstore has the version of
+# praenora-runtime-deps' TensorStore (docs/upstreams.md#tensorstore).
 set(PRAENORA_PYENV_EXPECTED_VERSIONS
     "simulation-core=0.0.0"
     "process-bigraph=1.11.2"
@@ -173,7 +174,8 @@ set(PRAENORA_PYENV_EXPECTED_VERSIONS
     "viva-superpowers=0.34.0"
     "viva-workspace=0.2.0"
     "viva-rust-core=0.1.0"
-    "viva-impulse=0.1.0")
+    "viva-impulse=0.1.0"
+    "tensorstore=0.1.87")
 
 # Binaries that the macOS measurement of the bundle (platform.os_min_version) leaves out, as
 # regular expressions of their paths, each with the reason: none of them is loaded to simulate.
